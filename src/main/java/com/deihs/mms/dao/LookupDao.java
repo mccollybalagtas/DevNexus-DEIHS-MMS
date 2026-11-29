@@ -59,6 +59,15 @@ public class LookupDao {
         return list;
     }
 
+    public Integer findFacilityIdByCode(String code) throws SQLException {
+        if (code == null || code.isBlank()) return null;
+        String sql = "SELECT facility_id FROM facilities WHERE code = ? AND is_active = 1 LIMIT 1";
+        try (Connection c = Database.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, code.trim());
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? rs.getInt(1) : null; }
+        }
+    }
+
     /** Equipment installed in a facility, or the whole inventory when null. */
     public List<LookupOption> equipment(Integer facilityId) throws SQLException {
         String sql = "SELECT equipment_id, property_no, name FROM equipment"
@@ -79,5 +88,14 @@ public class LookupDao {
             }
         }
         return list;
+    }
+
+    public Integer findEquipmentIdByCode(String code) throws SQLException {
+        if (code == null || code.isBlank()) return null;
+        String sql = "SELECT equipment_id FROM equipment WHERE property_no = ? AND is_active = 1 LIMIT 1";
+        try (Connection c = Database.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, code.trim());
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? rs.getInt(1) : null; }
+        }
     }
 }

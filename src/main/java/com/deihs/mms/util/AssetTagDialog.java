@@ -20,7 +20,7 @@ public final class AssetTagDialog {
     private AssetTagDialog() {}
 
     public static void show(Window owner, String type, String code, String name, String location, String detail) {
-        String payload = "DEIHS-ASSET|" + safe(type) + "|" + safe(code) + "|" + safe(name);
+        String payload = buildPayload(type, code, name);
         ImageView qr = new ImageView();
         qr.setPreserveRatio(true);
         qr.setFitWidth(220);
@@ -103,6 +103,19 @@ public final class AssetTagDialog {
         } else {
             AlertUtil.error(owner, "Print failed", "The asset tag could not be printed.");
         }
+    }
+
+    private static String buildPayload(String type, String code, String name) {
+        try {
+            com.deihs.mms.service.LanWebServerService svc = com.deihs.mms.service.LanWebServerService.get();
+            if (svc.isRunning()) {
+                String base = svc.getLanUrl();
+                String t = java.net.URLEncoder.encode(type == null ? "" : type, java.nio.charset.StandardCharsets.UTF_8);
+                String c = java.net.URLEncoder.encode(code == null ? "" : code, java.nio.charset.StandardCharsets.UTF_8);
+                return base + "/scan?type=" + t + "&code=" + c;
+            }
+        } catch (Exception ignored) { }
+        return "DEIHS-ASSET|" + safe(type) + "|" + safe(code) + "|" + safe(name);
     }
 
     private static String safe(String v) { return v == null ? "" : v.replace("|", "/").trim(); }

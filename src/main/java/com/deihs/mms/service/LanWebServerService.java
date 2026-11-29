@@ -133,6 +133,7 @@ public final class LanWebServerService {
         s.createContext("/logout", this::handleLogout);
         s.createContext("/requests", this::handleRequests);
         s.createContext("/requests/new", this::handleNewRequest);
+        s.createContext("/scan", this::handleScan);
         s.setExecutor(Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r, "deihs-lan-web");
             t.setDaemon(true);
@@ -186,7 +187,9 @@ public final class LanWebServerService {
     private void handleRoot(HttpExchange ex) throws IOException {
         if (!"GET".equalsIgnoreCase(ex.getRequestMethod())) { send(ex, 405, "Method Not Allowed"); return; }
         SessionInfo s = session(ex);
-        sendHtml(ex, 200, page(s, null, true));
+        String next = safeNext(queryParam(ex, "next"));
+        if (s != null && next != null && !"/".equals(next)) { redirect(ex, next); return; }
+        sendHtml(ex, 200, page(s, null, true, "/".equals(next) ? null : next));
     }
 
     private void handleLogout(HttpExchange ex) throws IOException {
@@ -218,8 +221,10 @@ public final class LanWebServerService {
         Map<String, String> form = parseForm(body);
         String username = form.getOrDefault("username", "").trim();
         String password = form.getOrDefault("password", "");
+        String next = safeNext(form.getOrDefault("next", ""));
+        String nextField = "/".equals(next) ? null : next;
         if (username.isEmpty() || password.isEmpty()) {
-            sendHtml(ex, 200, page(null, "Enter your username and password.", true));
+            sendHtml(ex, 200, page(null, "Enter your username and password.", true, nextField));
             return;
         }
         try {
@@ -228,13 +233,13 @@ public final class LanWebServerService {
                 int n = attempt.failures.incrementAndGet();
                 if (n >= MAX_LOGIN_FAILURES) { attempt.lockedUntil = System.currentTimeMillis() + LOGIN_LOCK_MS; attempt.failures.set(0); }
                 auditWeb(found.map(f -> f.user().id()).orElse(null), "WEB_LOGIN_FAILED", "LAN web sign-in failure for " + username + " from " + ip);
-                sendHtml(ex, 200, page(null, "Invalid username or password.", true));
+                sendHtml(ex, 200, page(null, "Invalid username or password.", true, nextField));
                 return;
             }
             User u = found.get().user();
             if (!u.active()) {
                 auditWeb(u.id(), "WEB_LOGIN_INACTIVE", "Inactive LAN web sign-in for " + u.username() + " from " + ip);
-                sendHtml(ex, 200, page(null, "Invalid username or password.", true));
+                sendHtml(ex, 200, page(null, "Invalid username or password.", true, nextField));
                 return;
             }
             attempt.failures.set(0); attempt.lockedUntil = 0;
@@ -243,12 +248,12 @@ public final class LanWebServerService {
             sessions.put(sid, new SessionInfo(u.id(), u.username(), u.fullName(), csrf, System.currentTimeMillis(), System.currentTimeMillis()));
             auditWeb(u.id(), "WEB_LOGIN", "LAN web sign-in from " + ip);
             ex.getResponseHeaders().add("Set-Cookie", "DEIHS_SID=" + sid + "; Path=/; HttpOnly; SameSite=Lax");
-            ex.getResponseHeaders().add("Location", "/");
+            ex.getResponseHeaders().add("Location", next);
             ex.sendResponseHeaders(302, -1);
             ex.close();
         } catch (Exception e) {
             System.err.println("LAN web login error: " + e.getMessage());
-            sendHtml(ex, 500, page(null, "Sign-in is temporarily unavailable. Please try again.", true));
+            sendHtml(ex, 500, page(null, "Sign-in is temporarily unavailable. Please try again.", true, nextField));
         }
     }
 
@@ -300,7 +305,18 @@ public final class LanWebServerService {
                 return;
             }
             if ("GET".equalsIgnoreCase(ex.getRequestMethod())) {
-                sendHtml(ex, 200, newRequestPage(user, s.csrf(), Collections.emptyMap(), null, null));
+                Map<String, String> prefill = new java.util.HashMap<>();
+                String facilityId = queryParam(ex, "facilityId");
+                String equipmentId = queryParam(ex, "equipmentId");
+                String assetCode = queryParam(ex, "assetCode");
+                String assetType = queryParam(ex, "assetType");
+                if (facilityId != null) prefill.put("facilityId", facilityId);
+                if (equipmentId != null) prefill.put("equipmentId", equipmentId);
+                String scanMsg = null;
+                if (assetCode != null && !assetCode.isBlank()) {
+                    scanMsg = "Scanned " + (assetType == null ? "asset" : assetType) + " " + assetCode + ". Please complete the request details.";
+                }
+                sendHtml(ex, 200, newRequestPage(user, s.csrf(), prefill, null, scanMsg));
                 return;
             }
             if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) { send(ex, 405, "Method Not Allowed"); return; }
@@ -321,6 +337,42 @@ public final class LanWebServerService {
         } catch (Exception e) {
             System.err.println("LAN web form error: "+e.getMessage()); sendHtml(ex, 500, errorPage("Could not load request form", "Please try again later."));
         }
+    }
+
+    private void handleScan(HttpExchange ex) throws IOException {
+        if (!"GET".equalsIgnoreCase(ex.getRequestMethod())) { send(ex, 405, "Method Not Allowed"); return; }
+        String type = blankToNull(queryParam(ex, "type"));
+        String code = blankToNull(queryParam(ex, "code"));
+        StringBuilder next = new StringBuilder("/requests/new?scan=1");
+        try {
+            if (code != null) {
+                if ("Facility".equalsIgnoreCase(type)) {
+                    Integer id = lookupDao.findFacilityIdByCode(code);
+                    if (id != null) next.append("&facilityId=").append(id);
+                } else if ("Equipment".equalsIgnoreCase(type)) {
+                    Integer id = lookupDao.findEquipmentIdByCode(code);
+                    if (id != null) next.append("&equipmentId=").append(id);
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("LAN web scan resolve error: " + e.getMessage());
+        }
+        if (type != null) next.append("&assetType=").append(java.net.URLEncoder.encode(type, java.nio.charset.StandardCharsets.UTF_8));
+        if (code != null) next.append("&assetCode=").append(java.net.URLEncoder.encode(code, java.nio.charset.StandardCharsets.UTF_8));
+        String target = next.toString();
+        SessionInfo s = session(ex);
+        if (s == null) {
+            redirect(ex, "/?next=" + java.net.URLEncoder.encode(target, java.nio.charset.StandardCharsets.UTF_8));
+            return;
+        }
+        redirect(ex, target);
+    }
+
+    private static String safeNext(String n) {
+        if (n == null || n.isBlank()) return "/";
+        String v = n.trim();
+        if (!v.startsWith("/") || v.startsWith("//") || v.contains("\\") || v.contains("\r") || v.contains("\n")) return "/";
+        return v;
     }
 
     private RequestDraft draftFromForm(Map<String, String> form) {
@@ -440,15 +492,19 @@ public final class LanWebServerService {
         try (OutputStream os = ex.getResponseBody()) { os.write(b); }
     }
 
-    private String page(SessionInfo s, String error, boolean narrow) {
+    private String page(SessionInfo s, String error, boolean narrow) { return page(s, error, narrow, null); }
+
+    private String page(SessionInfo s, String error, boolean narrow, String next) {
         String err = error == null ? "" : "<div class='err'>" + esc(error) + "</div>";
         String body;
         if (s == null) {
+            String nextInput = (next == null || next.isBlank()) ? "" : "<input type='hidden' name='next' value='" + esc(next) + "'>";
             body = ""
                     + "<h1>Sign in to DEIHS MMS</h1>"
                     + "<p class='sub'>Scan-to-open LAN portal for Dasmariñas East Integrated High School Maintenance Management System.</p>"
                     + err
                     + "<form method='post' action='/login' class='card'>"
+                    + nextInput
                     + "<label>Username</label><input name='username' autocomplete='username' required>"
                     + "<label>Password</label><input name='password' type='password' autocomplete='current-password' required>"
                     + "<button type='submit'>Sign In</button>"
