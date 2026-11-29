@@ -94,6 +94,9 @@
             </HBox>
 
             <TableView fx:id="recentTable" prefHeight="258" maxWidth="Infinity">
+                <placeholder>
+                    <Label text="No recent requests to show." styleClass="empty-text"/>
+                </placeholder>
                 <columns>
                     <TableColumn fx:id="colTicket" text="TICKET" prefWidth="86" minWidth="76"/>
                     <TableColumn fx:id="colRequester" text="REQUESTER" prefWidth="130" minWidth="110"/>
