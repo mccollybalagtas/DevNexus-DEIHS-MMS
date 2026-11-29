@@ -25,8 +25,9 @@ public class WorkloadDao {
                        SUM(CASE WHEN r.status IN ('PENDING','ASSIGNED','IN_PROGRESS','ON_HOLD')
                                  AND ((r.sla_breached_at IS NOT NULL) OR (r.sla_due_at IS NOT NULL AND r.sla_due_at < NOW())) THEN 1 ELSE 0 END) AS sla_breached
                 FROM users u
+                JOIN roles ro ON ro.role_id = u.role_id
                 LEFT JOIN maintenance_requests r ON r.assigned_to = u.user_id
-                WHERE u.role = 'PERSONNEL' AND u.is_active = 1
+                WHERE ro.role_code = 'PERSONNEL' AND u.is_active = 1
                 """ + (assignedTo == null ? "" : " AND u.user_id = ? ") + """
                 GROUP BY u.user_id, u.first_name, u.last_name
                 ORDER BY open_requests DESC, overdue DESC, name
