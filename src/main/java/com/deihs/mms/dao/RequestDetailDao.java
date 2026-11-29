@@ -382,7 +382,8 @@ public class RequestDetailDao {
     public void clearApproval(int requestId) throws SQLException {
         String sql = """
                 UPDATE maintenance_requests
-                   SET approval_status='NOT_REQUIRED', approval_requested_at=NULL, approved_by=NULL,
+                   SET approval_status='NOT_REQUIRED', approval_requested_at=NULL,
+                       approval_requested_by=NULL, approved_by=NULL,
                        approved_at=NULL, approval_notes=NULL, approval_cost=NULL
                  WHERE request_id=?
                 """;
@@ -390,6 +391,48 @@ public class RequestDetailDao {
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, requestId);
             ps.executeUpdate();
+        }
+    }
+
+    /**
+     * Opens a pending high-cost approval and remembers who entered the cost.
+     * {@code approved_by} stays empty until a different person decides.
+     */
+    public void requestApproval(int requestId, java.math.BigDecimal cost, int requestedBy,
+                                String notes) throws SQLException {
+        String sql = """
+                UPDATE maintenance_requests
+                   SET approval_status='PENDING',
+                       approval_requested_at=NOW(),
+                       approval_requested_by=?,
+                       approved_by=NULL,
+                       approved_at=NULL,
+                       approval_notes=?,
+                       approval_cost=?
+                 WHERE request_id=?
+                """;
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, requestedBy);
+            if (notes == null || notes.isBlank()) ps.setNull(2, Types.VARCHAR);
+            else ps.setString(2, notes.trim());
+            if (cost == null) ps.setNull(3, Types.DECIMAL); else ps.setBigDecimal(3, cost);
+            ps.setInt(4, requestId);
+            ps.executeUpdate();
+        }
+    }
+
+    /** The user who entered the cost that triggered the approval, if recorded. */
+    public Integer approvalRequestedBy(int requestId) throws SQLException {
+        String sql = "SELECT approval_requested_by FROM maintenance_requests WHERE request_id=?";
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, requestId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                int v = rs.getInt(1);
+                return rs.wasNull() ? null : v;
+            }
         }
     }
 

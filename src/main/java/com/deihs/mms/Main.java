@@ -4,6 +4,7 @@ import com.deihs.mms.db.Database;
 import com.deihs.mms.db.SchemaUpgrade;
 import com.deihs.mms.service.DigestService;
 import com.deihs.mms.service.LanWebServerService;
+import com.deihs.mms.service.SlaService;
 import com.deihs.mms.util.ViewLoader;
 import javafx.application.Application;
 import javafx.scene.Parent;
@@ -67,10 +68,16 @@ public class Main extends Application {
         } catch (Exception e) {
             System.err.println("Could not start digest scheduler: " + e.getMessage());
         }
+        try {
+            SlaService.startScheduler();
+        } catch (Exception e) {
+            System.err.println("Could not start SLA scheduler: " + e.getMessage());
+        }
     }
 
     @Override
     public void stop() {
+        try { SlaService.stopScheduler(); } catch (Exception ignored) {}
         try { DigestService.stop(); } catch (Exception ignored) {}
         try { LanWebServerService.get().stop(); } catch (Exception ignored) {}
         Database.close();

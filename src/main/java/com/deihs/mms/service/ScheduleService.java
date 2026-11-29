@@ -57,15 +57,24 @@ public class ScheduleService {
 
     public void markDone(int id, String title, String frequency, LocalDate doneDate, User user)
             throws ValidationException, SQLException {
-        // Allow managers and personnel to mark schedules done
-        if (!Permissions.canManageSchedules(user) && user.role() != com.deihs.mms.model.Role.PERSONNEL) {
-            throw new ValidationException("Your role cannot mark schedules as done.");
+        // Re-read the schedule so the assignment and frequency cannot be
+        // spoofed by the screen that asked for the change.
+        Schedule schedule = scheduleDao.findById(id);
+        if (schedule == null) {
+            throw new ValidationException("That schedule no longer exists.");
+        }
+        boolean manager = Permissions.canManageSchedules(user);
+        boolean assignee = user.role() == com.deihs.mms.model.Role.PERSONNEL
+                && schedule.assignedTo() != null && schedule.assignedTo() == user.id();
+        if (!manager && !assignee) {
+            throw new ValidationException(
+                    "Only the assigned technician or a maintenance manager can mark this schedule done.");
         }
         LocalDate done = doneDate == null ? LocalDate.now() : doneDate;
-        LocalDate next = advance(done, frequency);
+        LocalDate next = advance(done, schedule.frequency());
         scheduleDao.markDone(id, done, next);
         auditDao.log(user.id(), "COMPLETE_SCHEDULE", "schedules", String.valueOf(id),
-                title + " done " + done + ", next " + next);
+                schedule.title() + " done " + done + ", next " + next);
     }
 
     /**

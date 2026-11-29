@@ -35,9 +35,18 @@ public final class CsvUtil {
 
     public static String escape(String value) {
         if (value == null) return "";
-        boolean needs = value.contains(",") || value.contains("\"")
-                || value.contains("\n") || value.contains("\r");
-        String v = value.replace("\"", "\"\"");
+        // Neutralize spreadsheet formula injection: cells starting with = + - @
+        // can be interpreted by Excel/LibreOffice when a CSV is opened.
+        String v = value;
+        if (!v.isEmpty()) {
+            char c = v.charAt(0);
+            if (c == '=' || c == '+' || c == '-' || c == '@' || c == '\t' || c == '\r') {
+                v = "'" + v;
+            }
+        }
+        boolean needs = v.contains(",") || v.contains("\"")
+                || v.contains("\n") || v.contains("\r");
+        v = v.replace("\"", "\"\"");
         return needs ? "\"" + v + "\"" : v;
     }
 

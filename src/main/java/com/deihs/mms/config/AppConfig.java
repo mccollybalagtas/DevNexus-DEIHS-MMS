@@ -95,12 +95,25 @@ public final class AppConfig {
         }
     }
 
+    public static boolean getBoolean(String key, boolean fallback) {
+        String v = PROPS.getProperty(key);
+        if (v == null) return fallback;
+        v = v.trim().toLowerCase();
+        return "1".equals(v) || "true".equals(v) || "yes".equals(v) || "on".equals(v);
+    }
+
+    public static boolean isDevMode() {
+        return getBoolean("app.devMode", false);
+    }
+
     public static String jdbcUrl() {
         String host = get("db.host", "localhost");
         int port = getInt("db.port", 3306);
         String name = get("db.name", "deihs_mms");
+        boolean ssl = getBoolean("db.ssl", false);
         return "jdbc:mysql://" + host + ":" + port + "/" + name
-                + "?useSSL=false"
+                + "?useSSL=" + ssl
+                + "&requireSSL=" + ssl
                 + "&allowPublicKeyRetrieval=true"
                 + "&serverTimezone=Asia/Manila"
                 + "&characterEncoding=UTF-8"

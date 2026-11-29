@@ -141,5 +141,38 @@ public class ChecklistDao {
         }
     }
 
+    /** Minimal request facts needed to decide whether a user may work its checklist. */
+    public record RequestScope(int requestId, int requesterId, Integer assignedTo, String status) {
+        public boolean terminal() {
+            return "CLOSED".equals(status) || "REJECTED".equals(status) || "CANCELLED".equals(status);
+        }
+    }
+
+    public RequestScope requestScope(int requestId) throws SQLException {
+        String sql = "SELECT request_id, requester_id, assigned_to, status FROM maintenance_requests WHERE request_id=?";
+        try (Connection c = Database.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, requestId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                int assigned = rs.getInt("assigned_to");
+                Integer assignedTo = rs.wasNull() ? null : assigned;
+                return new RequestScope(rs.getInt("request_id"), rs.getInt("requester_id"), assignedTo, rs.getString("status"));
+            }
+        }
+    }
+
+    /** The request a checklist item belongs to, or {@code null} when it does not exist. */
+    public Integer itemRequestId(int itemId) throws SQLException {
+        String sql = "SELECT c.request_id FROM request_checklist_items i "
+                + "JOIN request_checklists c ON c.checklist_id = i.checklist_id WHERE i.item_id=?";
+        try (Connection c = Database.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, itemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : null;
+            }
+        }
+    }
+
+
     private static String blank(String v) { return v == null || v.isBlank() ? null : v.trim(); }
 }

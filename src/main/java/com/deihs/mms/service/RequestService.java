@@ -33,6 +33,9 @@ public class RequestService {
 
     public CreatedRequest submit(RequestDraft draft, User user)
             throws ValidationException, SQLException {
+        if (!Permissions.canCreateRequest(user)) {
+            throw new ValidationException("Your account does not have permission to submit maintenance requests.");
+        }
         validate(draft);
 
         AttachmentDraft attachment = storePhoto(draft.photo());
@@ -100,15 +103,28 @@ public class RequestService {
      * Copies the photo next to the user profile so the record survives the
      * original being moved. Returns null when no photo was chosen.
      */
+    private static final long MAX_ATTACHMENT_BYTES = 10L * 1024 * 1024;
+    private static final Set<String> ALLOWED_IMAGE_EXT = Set.of(".png", ".jpg", ".jpeg", ".gif", ".webp");
+    private static final Set<String> ALLOWED_IMAGE_MIME = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");
+
     private AttachmentDraft storePhoto(File photo) throws ValidationException {
         if (photo == null) {
             return null;
         }
         try {
+            long size = Files.size(photo.toPath());
+            if (size > MAX_ATTACHMENT_BYTES) {
+                throw new ValidationException("Photo is too large. Maximum size is 10 MB.");
+            }
+            String original = photo.getName();
+            String lower = original.toLowerCase(Locale.ROOT);
+            boolean extOk = ALLOWED_IMAGE_EXT.stream().anyMatch(lower::endsWith);
+            if (!extOk) {
+                throw new ValidationException("Only image files (PNG, JPG, GIF, WEBP) are allowed.");
+            }
             Path dir = Path.of(System.getProperty("user.home"), "DEIHS-MMS", "attachments");
             Files.createDirectories(dir);
 
-            String original = photo.getName();
             String safe = original.replaceAll("[^A-Za-z0-9._-]", "_");
             String stored = UUID.randomUUID().toString().substring(0, 8) + "-" + safe;
             Path target = dir.resolve(stored);
@@ -116,10 +132,14 @@ public class RequestService {
             Files.copy(photo.toPath(), target, StandardCopyOption.REPLACE_EXISTING);
 
             String mime = Files.probeContentType(target);
-            if (mime == null) {
-                mime = guessMime(original);
+            if (mime == null) mime = guessMime(original);
+            if (mime == null || !ALLOWED_IMAGE_MIME.contains(mime.toLowerCase(Locale.ROOT))) {
+                Files.deleteIfExists(target);
+                throw new ValidationException("Only image files (PNG, JPG, GIF, WEBP) are allowed.");
             }
             return new AttachmentDraft(original, target.toString(), Files.size(target), mime);
+        } catch (ValidationException ve) {
+            throw ve;
         } catch (IOException e) {
             throw new ValidationException("The photo could not be saved: " + e.getMessage());
         }

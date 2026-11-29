@@ -7,7 +7,15 @@ import com.deihs.mms.model.*;
 import com.deihs.mms.service.RequestService;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpsConfigurator;
+import com.sun.net.httpserver.HttpsParameters;
+import com.sun.net.httpserver.HttpsServer;
 import org.mindrot.jbcrypt.BCrypt;
+
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
+import javax.net.ssl.SSLParameters;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,6 +34,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.prefs.Preferences;
 
 /**
@@ -49,7 +58,16 @@ public final class LanWebServerService {
     private HttpServer server;
     private int port = getConfiguredPort();
 
-    private record SessionInfo(int userId, String username, String displayName, String csrf, long createdAt) {}
+    private static final long SESSION_IDLE_MS = 15L * 60 * 1000;
+    private static final long SESSION_MAX_MS = 8L * 60 * 60 * 1000;
+    private static final int MAX_BODY_BYTES = 64 * 1024;
+    private static final int MAX_LOGIN_FAILURES = 5;
+    private static final long LOGIN_LOCK_MS = 15L * 60 * 1000;
+    private final Map<String, LoginAttempt> loginAttempts = new ConcurrentHashMap<>();
+    private record SessionInfo(int userId, String username, String displayName, String csrf, long createdAt, long lastAccess) {
+        SessionInfo touch() { return new SessionInfo(userId, username, displayName, csrf, createdAt, System.currentTimeMillis()); }
+    }
+    private static final class LoginAttempt { final AtomicInteger failures = new AtomicInteger(); volatile long lockedUntil; }
 
     public static LanWebServerService get() {
         if (INSTANCE == null) {
@@ -81,7 +99,35 @@ public final class LanWebServerService {
     public synchronized void start() throws IOException {
         if (server != null) return;
         port = getConfiguredPort();
-        HttpServer s = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
+        HttpServer s;
+        boolean https = com.deihs.mms.config.AppConfig.getBoolean("lanWeb.https.enabled", false);
+        String ksPath = com.deihs.mms.config.AppConfig.get("lanWeb.https.keystore", "");
+        String ksPass = com.deihs.mms.config.AppConfig.get("lanWeb.https.password", "");
+        if (https && ksPath != null && !ksPath.isBlank()) {
+            try {
+                HttpsServer hs = HttpsServer.create(new InetSocketAddress("0.0.0.0", port), 0);
+                SSLContext sslContext = SSLContext.getInstance("TLS");
+                char[] pass = ksPass == null ? new char[0] : ksPass.toCharArray();
+                java.security.KeyStore ks = java.security.KeyStore.getInstance("JKS");
+                try (java.io.FileInputStream fis = new java.io.FileInputStream(ksPath)) { ks.load(fis, pass); }
+                KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+                kmf.init(ks, pass);
+                sslContext.init(kmf.getKeyManagers(), null, null);
+                hs.setHttpsConfigurator(new HttpsConfigurator(sslContext) {
+                    @Override public void configure(HttpsParameters params) {
+                        SSLEngine engine = sslContext.createSSLEngine();
+                        params.setNeedClientAuth(false);
+                        params.setCipherSuites(engine.getEnabledCipherSuites());
+                        params.setProtocols(engine.getEnabledProtocols());
+                    }
+                });
+                s = hs;
+            } catch (Exception e) {
+                throw new IOException("Could not start HTTPS LAN portal: " + e.getMessage(), e);
+            }
+        } else {
+            s = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
+        }
         s.createContext("/", this::handleRoot);
         s.createContext("/login", this::handleLogin);
         s.createContext("/logout", this::handleLogout);
@@ -109,7 +155,10 @@ public final class LanWebServerService {
 
     public String getLanUrl() {
         String ip = detectLanIp();
-        return "http://" + ip + ":" + getPort() + "/";
+        boolean https = com.deihs.mms.config.AppConfig.getBoolean("lanWeb.https.enabled", false)
+                && com.deihs.mms.config.AppConfig.get("lanWeb.https.keystore", "") != null
+                && !com.deihs.mms.config.AppConfig.get("lanWeb.https.keystore", "").isBlank();
+        return (https ? "https://" : "http://") + ip + ":" + getPort() + "/";
     }
 
     public static String detectLanIp() {
@@ -151,7 +200,21 @@ public final class LanWebServerService {
 
     private void handleLogin(HttpExchange ex) throws IOException {
         if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) { send(ex, 405, "Method Not Allowed"); return; }
-        String body = readBody(ex);
+        String ip = clientIp(ex);
+        LoginAttempt attempt = loginAttempts.computeIfAbsent(ip, k -> new LoginAttempt());
+        long now = System.currentTimeMillis();
+        if (attempt.lockedUntil > now) {
+            auditWeb(null, "WEB_LOGIN_LOCKED", "LAN web sign-in blocked for " + ip);
+            sendHtml(ex, 429, page(null, "Too many failed sign-in attempts. Please try again later.", true));
+            return;
+        }
+        String body;
+        try {
+            body = readBody(ex);
+        } catch (IOException ioe) {
+            sendHtml(ex, 400, page(null, "The request was too large or invalid.", true));
+            return;
+        }
         Map<String, String> form = parseForm(body);
         String username = form.getOrDefault("username", "").trim();
         String password = form.getOrDefault("password", "");
@@ -161,21 +224,45 @@ public final class LanWebServerService {
         }
         try {
             Optional<UserCredentials> found = userDao.findByUsername(username);
-            if (found.isEmpty() || !found.get().user().active() || !BCrypt.checkpw(password, found.get().passwordHash())) {
+            if (found.isEmpty() || !BCrypt.checkpw(password, found.get().passwordHash())) {
+                int n = attempt.failures.incrementAndGet();
+                if (n >= MAX_LOGIN_FAILURES) { attempt.lockedUntil = System.currentTimeMillis() + LOGIN_LOCK_MS; attempt.failures.set(0); }
+                auditWeb(found.map(f -> f.user().id()).orElse(null), "WEB_LOGIN_FAILED", "LAN web sign-in failure for " + username + " from " + ip);
                 sendHtml(ex, 200, page(null, "Invalid username or password.", true));
                 return;
             }
             User u = found.get().user();
+            if (!u.active()) {
+                auditWeb(u.id(), "WEB_LOGIN_INACTIVE", "Inactive LAN web sign-in for " + u.username() + " from " + ip);
+                sendHtml(ex, 200, page(null, "Invalid username or password.", true));
+                return;
+            }
+            attempt.failures.set(0); attempt.lockedUntil = 0;
             String sid = UUID.randomUUID().toString();
             String csrf = UUID.randomUUID().toString().replace("-", "");
-            sessions.put(sid, new SessionInfo(u.id(), u.username(), u.fullName(), csrf, System.currentTimeMillis()));
+            sessions.put(sid, new SessionInfo(u.id(), u.username(), u.fullName(), csrf, System.currentTimeMillis(), System.currentTimeMillis()));
+            auditWeb(u.id(), "WEB_LOGIN", "LAN web sign-in from " + ip);
             ex.getResponseHeaders().add("Set-Cookie", "DEIHS_SID=" + sid + "; Path=/; HttpOnly; SameSite=Lax");
             ex.getResponseHeaders().add("Location", "/");
             ex.sendResponseHeaders(302, -1);
             ex.close();
-        } catch (SQLException e) {
-            sendHtml(ex, 500, page(null, "Database error. Make sure the DEIHS MMS database is running.", true));
+        } catch (Exception e) {
+            System.err.println("LAN web login error: " + e.getMessage());
+            sendHtml(ex, 500, page(null, "Sign-in is temporarily unavailable. Please try again.", true));
         }
+    }
+
+    private static String clientIp(HttpExchange ex) {
+        String h = ex.getRequestHeaders().getFirst("X-Forwarded-For");
+        if (h != null && !h.isBlank()) return h.split(",")[0].trim();
+        return ex.getRemoteAddress() == null || ex.getRemoteAddress().getAddress() == null
+                ? "unknown" : ex.getRemoteAddress().getAddress().getHostAddress();
+    }
+
+    private void auditWeb(Integer userId, String action, String detail) {
+        try {
+            new com.deihs.mms.dao.AuditDao().log(userId, action, "lan_web", null, detail);
+        } catch (Exception ignored) {}
     }
 
     private void handleRequests(HttpExchange ex) throws IOException {
@@ -197,7 +284,7 @@ public final class LanWebServerService {
             var rows = requestDao.search(blankToNull(q), blankToNull(status), blankToNull(priority), assignedTo, requesterId, false);
             sendHtml(ex, 200, requestsPage(user, s.csrf(), rows, q, status, priority, null));
         } catch (Exception e) {
-            sendHtml(ex, 500, errorPage("Could not load requests", e.getMessage()));
+            System.err.println("LAN web requests error: "+e.getMessage()); sendHtml(ex, 500, errorPage("Could not load requests", "Please try again later."));
         }
     }
 
@@ -229,10 +316,10 @@ public final class LanWebServerService {
             } catch (ValidationException ve) {
                 sendHtml(ex, 400, newRequestPage(user, s.csrf(), form, ve.getMessage(), null));
             } catch (Exception e) {
-                sendHtml(ex, 500, newRequestPage(user, s.csrf(), form, "Could not submit request: " + e.getMessage(), null));
+                System.err.println("LAN web submit error: "+e.getMessage()); sendHtml(ex, 500, newRequestPage(user, s.csrf(), form, "Could not submit request. Please try again.", null));
             }
         } catch (Exception e) {
-            sendHtml(ex, 500, errorPage("Could not load request form", e.getMessage()));
+            System.err.println("LAN web form error: "+e.getMessage()); sendHtml(ex, 500, errorPage("Could not load request form", "Please try again later."));
         }
     }
 
@@ -291,8 +378,11 @@ public final class LanWebServerService {
         if (sid == null) return null;
         SessionInfo s = sessions.get(sid);
         if (s == null) return null;
-        if (System.currentTimeMillis() - s.createdAt() > 8L * 60 * 60 * 1000) { sessions.remove(sid); return null; }
-        return s;
+        long now = System.currentTimeMillis();
+        if (now - s.createdAt() > SESSION_MAX_MS || now - s.lastAccess() > SESSION_IDLE_MS) { sessions.remove(sid); return null; }
+        SessionInfo touched = s.touch();
+        sessions.put(sid, touched);
+        return touched;
     }
 
     private static String cookie(HttpExchange ex, String name) {
@@ -312,7 +402,11 @@ public final class LanWebServerService {
 
     private static String readBody(HttpExchange ex) throws IOException {
         try (InputStream in = ex.getRequestBody()) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            byte[] buf = in.readNBytes(MAX_BODY_BYTES + 1);
+            if (buf.length > MAX_BODY_BYTES) {
+                throw new IOException("Request body too large");
+            }
+            return new String(buf, StandardCharsets.UTF_8);
         }
     }
 

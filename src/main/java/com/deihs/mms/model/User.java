@@ -24,7 +24,10 @@ public record User(
         String photoPath,
         String theme,
         String uiDensity,
-        boolean emailVerified
+        boolean emailVerified,
+        int failedAttempts,
+        LocalDateTime lockedUntil,
+        boolean mustChangePassword
 ) {
 
     public String fullName() {

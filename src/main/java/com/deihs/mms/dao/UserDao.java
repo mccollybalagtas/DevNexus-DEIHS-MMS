@@ -22,6 +22,7 @@ public class UserDao {
                    u.first_name, u.last_name, u.email, u.phone,
                    u.department, u.is_active, u.last_login,
                    u.photo_path, u.theme, u.ui_density, u.email_verified,
+                   u.failed_attempts, u.locked_until, u.must_change_password,
                    r.role_code
             FROM users u
             JOIN roles r ON r.role_id = u.role_id
@@ -305,8 +306,28 @@ public class UserDao {
         }
     }
 
+    /**
+     * Counts other active administrators. Used to refuse the demotion or
+     * deactivation of the final administrator, which would lock everyone out
+     * of user management.
+     */
+    public int countActiveAdminsExcluding(int userId) throws SQLException {
+        String sql = """
+                SELECT COUNT(*) FROM users u
+                  JOIN roles r ON r.role_id = u.role_id
+                 WHERE r.role_code = 'ADMIN' AND u.is_active = 1 AND u.user_id <> ?
+                """;
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
     public void updatePassword(int userId, String passwordHash) throws SQLException {
-        String sql = "UPDATE users SET password_hash = ? WHERE user_id = ?";
+        String sql = "UPDATE users SET password_hash = ?, must_change_password = 0, failed_attempts = 0, locked_until = NULL WHERE user_id = ?";
         try (Connection c = Database.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, passwordHash);
@@ -315,8 +336,72 @@ public class UserDao {
         }
     }
 
+    /** Admin-initiated reset: sets password and forces a change on next sign-in. */
+    public void adminResetPassword(int userId, String passwordHash) throws SQLException {
+        String sql = "UPDATE users SET password_hash = ?, must_change_password = 1, failed_attempts = 0, locked_until = NULL WHERE user_id = ?";
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, passwordHash);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void clearMustChangePassword(int userId) throws SQLException {
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement("UPDATE users SET must_change_password = 0 WHERE user_id = ?")) {
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void recordLoginFailure(int userId, int maxFailures, int lockMinutes) throws SQLException {
+        String sql = """
+                UPDATE users
+                   SET failed_attempts = failed_attempts + 1,
+                       locked_until = CASE WHEN failed_attempts + 1 >= ? THEN DATE_ADD(NOW(), INTERVAL ? MINUTE) ELSE locked_until END
+                 WHERE user_id = ?
+                """;
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, maxFailures);
+            ps.setInt(2, lockMinutes);
+            ps.setInt(3, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void clearLoginFailures(int userId) throws SQLException {
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement("UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE user_id = ?")) {
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void setMustChangePassword(int userId, boolean value) throws SQLException {
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement("UPDATE users SET must_change_password = ? WHERE user_id = ?")) {
+            ps.setInt(1, value ? 1 : 0);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public boolean isLocked(int userId) throws SQLException {
+        String sql = "SELECT locked_until IS NOT NULL AND locked_until > NOW() FROM users WHERE user_id = ?";
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getBoolean(1);
+            }
+        }
+    }
+
     private User mapUser(ResultSet rs) throws SQLException {
         Timestamp lastLogin = rs.getTimestamp("last_login");
+        Timestamp lockedUntil = getTimestampQuietly(rs, "locked_until");
         return new User(
                 rs.getInt("user_id"),
                 rs.getString("employee_no"),
@@ -332,7 +417,20 @@ public class UserDao {
                 rs.getString("photo_path"),
                 rs.getString("theme"),
                 rs.getString("ui_density"),
-                rs.getBoolean("email_verified")
+                rs.getBoolean("email_verified"),
+                getIntQuietly(rs, "failed_attempts"),
+                lockedUntil == null ? null : lockedUntil.toLocalDateTime(),
+                getBooleanQuietly(rs, "must_change_password")
         );
+    }
+
+    private static Timestamp getTimestampQuietly(ResultSet rs, String col) {
+        try { return rs.getTimestamp(col); } catch (SQLException ignored) { return null; }
+    }
+    private static int getIntQuietly(ResultSet rs, String col) {
+        try { return rs.getInt(col); } catch (SQLException ignored) { return 0; }
+    }
+    private static boolean getBooleanQuietly(ResultSet rs, String col) {
+        try { return rs.getBoolean(col); } catch (SQLException ignored) { return false; }
     }
 }

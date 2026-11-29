@@ -36,14 +36,50 @@ public class ChecklistService {
     public List<RequestChecklist> requestChecklists(int requestId) throws SQLException { return dao.listRequestChecklists(requestId); }
 
     public void applyTemplate(int requestId, int templateId, User actor) throws SQLException, ValidationException {
-        if (actor == null) throw new ValidationException("Not signed in.");
+        ChecklistDao.RequestScope scope = requireWorkAccess(requestId, actor);
+        if (scope.terminal()) throw new ValidationException("A checklist cannot be added to a finished request.");
         dao.applyTemplate(requestId, templateId, actor.id());
         auditDao.log(actor.id(), "APPLY_CHECKLIST_TEMPLATE", "maintenance_requests", String.valueOf(requestId), "template=" + templateId);
     }
 
-    public void setItemDone(int requestId, int itemId, boolean done, User actor) throws SQLException {
+    public void setItemDone(int requestId, int itemId, boolean done, User actor) throws SQLException, ValidationException {
+        requireWorkAccess(requestId, actor);
+        Integer owner = dao.itemRequestId(itemId);
+        if (owner == null) throw new ValidationException("That checklist item no longer exists.");
+        if (owner != requestId) throw new ValidationException("That checklist item belongs to a different request.");
         dao.setItemDone(itemId, done, actor.id());
         auditDao.log(actor.id(), done ? "CHECKLIST_ITEM_DONE" : "CHECKLIST_ITEM_UNDONE", "maintenance_requests", String.valueOf(requestId), "item=" + itemId);
+    }
+
+    /**
+     * Read-only hint for the UI: whether {@code actor} may apply or tick this
+     * request's checklist. The same rule is enforced again on every write.
+     */
+    public boolean canUpdate(int requestId, User actor) throws SQLException {
+        if (actor == null) return false;
+        if (actor.role() == Role.ADMIN || actor.role() == Role.MAINT_HEAD) return true;
+        if (actor.role() != Role.PERSONNEL) return false;
+        ChecklistDao.RequestScope scope = dao.requestScope(requestId);
+        return scope != null && scope.assignedTo() != null && scope.assignedTo() == actor.id();
+    }
+
+    /**
+     * Only the people who actually do the work may apply or tick a checklist:
+     * administrators, the maintenance head, and the technician the request is
+     * assigned to. The requester (and any other teacher) is read-only.
+     */
+    private ChecklistDao.RequestScope requireWorkAccess(int requestId, User actor)
+            throws SQLException, ValidationException {
+        if (actor == null) throw new ValidationException("Not signed in.");
+        ChecklistDao.RequestScope scope = dao.requestScope(requestId);
+        if (scope == null) throw new ValidationException("That request no longer exists.");
+        boolean manager = actor.role() == Role.ADMIN || actor.role() == Role.MAINT_HEAD;
+        boolean assignedTech = actor.role() == Role.PERSONNEL
+                && scope.assignedTo() != null && scope.assignedTo() == actor.id();
+        if (!manager && !assignedTech) {
+            throw new ValidationException("Only the assigned technician or a maintenance manager can update this checklist.");
+        }
+        return scope;
     }
 
     private void requireManage(User user) throws ValidationException {

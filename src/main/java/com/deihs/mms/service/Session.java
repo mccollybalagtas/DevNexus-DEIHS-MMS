@@ -8,12 +8,14 @@ import com.deihs.mms.model.User;
 public final class Session {
 
     private static User current;
+    private static volatile long lastActivityMs = System.currentTimeMillis();
 
     private Session() {
     }
 
     public static void set(User user) {
         current = user;
+        touch();
     }
 
     public static User get() {
@@ -27,7 +29,16 @@ public final class Session {
         return current != null;
     }
 
+    public static void touch() {
+        lastActivityMs = System.currentTimeMillis();
+    }
+
+    public static long lastActivityMs() {
+        return lastActivityMs;
+    }
+
     public static void clear() {
         current = null;
+        lastActivityMs = System.currentTimeMillis();
     }
 }

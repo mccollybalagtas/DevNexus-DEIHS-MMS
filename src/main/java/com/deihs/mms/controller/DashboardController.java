@@ -73,8 +73,14 @@ public class DashboardController {
     @FXML
     private void initialize() {
         User user = Session.get();
-        scoped = user.role() == Role.PERSONNEL;
-        Integer scope = scoped ? user.id() : null;
+        // Teachers only ever see the requests they filed; technicians see the
+        // tasks assigned to them; administrators and the head see the school.
+        DashboardDao.Scope scope = switch (user.role()) {
+            case PERSONNEL -> DashboardDao.Scope.assignedTo(user.id());
+            case STAFF -> DashboardDao.Scope.requestedBy(user.id());
+            default -> DashboardDao.Scope.ALL;
+        };
+        scoped = scope.restricted();
 
         yearLabel.setText(String.valueOf(Year.now().getValue()));
         countAxis.setTickLabelsVisible(false);
@@ -87,7 +93,7 @@ public class DashboardController {
     }
 
     /** Loads dashboard metrics off the FX thread so the window never freezes. */
-    private void loadAsync(Integer scope) {
+    private void loadAsync(DashboardDao.Scope scope) {
         Task<DashboardData> task = new Task<>() {
             @Override
             protected DashboardData call() throws Exception {
@@ -158,7 +164,7 @@ public class DashboardController {
         kpiOverdueSub.setText(data.overdue() == 0 ? "All on schedule" : "Needs attention");
 
         kpiCompleted.setText(String.valueOf(data.completedThisMonth()));
-        kpiCompletedSub.setText(scoped ? "Completed by me" : "This month");
+        kpiCompletedSub.setText(scoped ? "Completed (mine)" : "This month");
 
         applyMonthlyChart(data.monthly());
         applyDonut(data.slices(), data.total());

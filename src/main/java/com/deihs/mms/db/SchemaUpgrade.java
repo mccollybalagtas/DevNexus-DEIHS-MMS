@@ -21,7 +21,14 @@ public final class SchemaUpgrade {
     private SchemaUpgrade() {
     }
 
-    /** Runs the upgrade once per JVM. Safe to call from any thread. */
+    /**
+     * Runs the upgrade once it has succeeded. Safe to call from any thread.
+     *
+     * <p>The flag is only set after the whole script commits, so a startup
+     * where the database is not yet reachable leaves it unset and the next
+     * caller (for example a sign-in attempt) retries instead of leaving the
+     * installation half-upgraded for the rest of the JVM's life.</p>
+     */
     public static synchronized void ensure() throws SQLException {
         if (done) {
             return;
@@ -88,6 +95,9 @@ public final class SchemaUpgrade {
             // The parts actually used by a request are stored separately from the
             // free-text field so the inventory and the repair cost stay in sync.
             addColumn(c, "maintenance_records", "parts_cost", "DECIMAL(10,2) NOT NULL DEFAULT 0.00");
+            // Marks rows that are diary entries (work log) rather than the
+            // bookkeeping rows written when cost or parts change.
+            addColumn(c, "maintenance_records", "logged_work", "TINYINT(1) NOT NULL DEFAULT 0");
 
             // SLA / escalation tracking.
             addColumn(c, "maintenance_requests", "sla_due_at", "DATETIME NULL");
@@ -207,11 +217,67 @@ public final class SchemaUpgrade {
             addColumn(c, "maintenance_requests", "approved_at", "DATETIME NULL");
             addColumn(c, "maintenance_requests", "approval_notes", "TEXT NULL");
             addColumn(c, "maintenance_requests", "approval_cost", "DECIMAL(10,2) NULL");
+            // Who asked for the high-cost approval. The same person may not
+            // then approve their own cost entry.
+            addColumn(c, "maintenance_requests", "approval_requested_by", "INT NULL");
 
             // Batch 4: before/after attachments.
             addColumn(c, "attachments", "attachment_kind", "VARCHAR(20) NOT NULL DEFAULT 'GENERAL'");
+
+            // High-security batch: persistent lockout, forced password change, unique email.
+            addColumn(c, "users", "failed_attempts", "INT NOT NULL DEFAULT 0");
+            addColumn(c, "users", "locked_until", "DATETIME NULL");
+            addColumn(c, "users", "must_change_password", "TINYINT(1) NOT NULL DEFAULT 0");
+            ensureUniqueEmailIndex(c);
         }
         done = true;
+    }
+
+    /**
+     * Adds a unique index on normalised email when no duplicates exist.
+     * Existing deployments may already contain duplicate/blank emails, so the
+     * upgrade logs a warning instead of aborting the whole schema.
+     */
+    private static void ensureUniqueEmailIndex(Connection c) throws SQLException {
+        if (indexExists(c, "users", "uk_users_email")) return;
+        String dupSql = """
+                SELECT LOWER(email) em, COUNT(*) n
+                  FROM users
+                 WHERE email IS NOT NULL AND email <> ''
+                 GROUP BY LOWER(email)
+                HAVING COUNT(*) > 1
+                LIMIT 1
+                """;
+        try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery(dupSql)) {
+            if (rs.next()) {
+                System.err.println("Schema upgrade: cannot add unique email index; duplicate email exists: "
+                        + rs.getString("em"));
+                return;
+            }
+        }
+        try (Statement s = c.createStatement()) {
+            s.executeUpdate("ALTER TABLE `users` ADD UNIQUE KEY `uk_users_email` (`email`(190))");
+        } catch (SQLException e) {
+            System.err.println("Schema upgrade: could not add unique email index: " + e.getMessage());
+        }
+    }
+
+    private static boolean indexExists(Connection c, String table, String indexName) throws SQLException {
+        String sql = """
+                SELECT 1
+                  FROM information_schema.statistics
+                 WHERE table_schema = DATABASE()
+                   AND table_name = ?
+                   AND index_name = ?
+                 LIMIT 1
+                """;
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, table);
+            ps.setString(2, indexName);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
     }
 
     private static void seedSlaPolicies(Connection c) throws SQLException {

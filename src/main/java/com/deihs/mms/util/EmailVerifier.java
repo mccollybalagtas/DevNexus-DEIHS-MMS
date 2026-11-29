@@ -74,7 +74,10 @@ public final class EmailVerifier {
         this.sentAt = now;
 
         if (!mailer.isConfigured()) {
-            return new Challenge(false, code);
+            if (com.deihs.mms.config.AppConfig.isDevMode()) {
+                return new Challenge(false, code);
+            }
+            throw new VerificationException("Email verification is not configured. Please contact the administrator.");
         }
         mailer.send(target, "Your DEIHS MMS verification code", body(code));
         return new Challenge(true, null);

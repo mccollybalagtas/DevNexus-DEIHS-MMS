@@ -96,6 +96,7 @@ public class PartService {
         if (result.remaining() <= result.reorderLevel()) {
             notifications.lowStock(result.partName(), result.remaining(), result.reorderLevel());
         }
+        detailService.recheckCostApproval(requestId, user);
         return result;
     }
 
@@ -111,6 +112,7 @@ public class PartService {
         PartDao.Removal removal = partDao.removeRequestPart(requestPartId, user.id());
         auditDao.log(user.id(), "REMOVE_PART", "maintenance_requests", detail.ticketNo(),
                 removal.quantity() + " x " + removal.partName() + " returned to stock");
+        detailService.recheckCostApproval(requestId, user);
     }
 
     public List<RequestPart> partsForRequest(int requestId) throws SQLException {

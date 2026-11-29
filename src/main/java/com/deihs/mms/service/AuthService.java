@@ -2,11 +2,13 @@ package com.deihs.mms.service;
 
 import com.deihs.mms.dao.AuditDao;
 import com.deihs.mms.dao.UserDao;
+import com.deihs.mms.db.SchemaUpgrade;
 import com.deihs.mms.model.User;
 import com.deihs.mms.model.UserCredentials;
 import org.mindrot.jbcrypt.BCrypt;
 
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
@@ -15,14 +17,31 @@ import java.util.Optional;
  */
 public class AuthService {
 
+    public static final int MAX_FAILED_ATTEMPTS = 5;
+    public static final int LOCK_MINUTES = 15;
+
     private final UserDao userDao = new UserDao();
     private final AuditDao auditDao = new AuditDao();
+
+    public static class PasswordChangeRequiredException extends AuthException {
+        private final User user;
+        public PasswordChangeRequiredException(User user) {
+            super("You must change your password before continuing.");
+            this.user = user;
+        }
+        public User user() { return user; }
+    }
 
     public User login(String username, String password) throws AuthException, SQLException {
         String name = username == null ? "" : username.trim();
         if (name.isEmpty() || password == null || password.isEmpty()) {
             throw new AuthException("Enter your username and password.");
         }
+
+        // If the database was down when the application started, the upgrade
+        // never ran. Now that a sign-in is possible the connection is up, so
+        // retry it before any query depends on the newer columns.
+        SchemaUpgrade.ensure();
 
         Optional<UserCredentials> found = userDao.findByUsername(name);
         if (found.isEmpty()) {
@@ -31,21 +50,48 @@ public class AuthService {
         }
 
         UserCredentials creds = found.get();
-        if (!creds.user().active()) {
-            throw new AuthException("This account has been deactivated. Contact the administrator.");
+        User user = creds.user();
+
+        if (isLocked(user)) {
+            auditDao.log(user.id(), "LOGIN_LOCKED", "USER",
+                    String.valueOf(user.id()), "Sign-in blocked: account temporarily locked");
+            throw new AuthException("This account is temporarily locked due to too many failed sign-in attempts. "
+                    + "Try again in 15 minutes or contact the administrator.");
         }
 
         if (!BCrypt.checkpw(password, creds.passwordHash())) {
-            auditDao.log(creds.user().id(), "LOGIN_FAILED", "USER",
-                    String.valueOf(creds.user().id()), "Incorrect password");
+            userDao.recordLoginFailure(user.id(), MAX_FAILED_ATTEMPTS, LOCK_MINUTES);
+            auditDao.log(user.id(), "LOGIN_FAILED", "USER",
+                    String.valueOf(user.id()), "Incorrect password");
+            // Re-read lock state after increment for accurate message.
+            Optional<UserCredentials> after = userDao.findByUsername(name);
+            if (after.isPresent() && isLocked(after.get().user())) {
+                throw new AuthException("Too many failed sign-in attempts. This account is locked for 15 minutes.");
+            }
             throw new AuthException("Invalid username or password.");
         }
 
-        userDao.touchLastLogin(creds.user().id());
-        auditDao.log(creds.user().id(), "LOGIN", "USER",
-                String.valueOf(creds.user().id()), "Signed in");
+        // Password is correct - now check status. Checking after password avoids
+        // revealing account deactivation to someone who only knows the username.
+        if (!user.active()) {
+            throw new AuthException("This account has been deactivated. Contact the administrator.");
+        }
 
-        return creds.user();
+        userDao.clearLoginFailures(user.id());
+        userDao.touchLastLogin(user.id());
+        auditDao.log(user.id(), "LOGIN", "USER",
+                String.valueOf(user.id()), "Signed in");
+
+        User refreshed = userDao.findById(user.id()).orElse(user);
+        if (refreshed.mustChangePassword()) {
+            throw new PasswordChangeRequiredException(refreshed);
+        }
+        return refreshed;
+    }
+
+    private boolean isLocked(User user) {
+        LocalDateTime until = user.lockedUntil();
+        return until != null && until.isAfter(LocalDateTime.now());
     }
 
     public static String hashPassword(String plain) {

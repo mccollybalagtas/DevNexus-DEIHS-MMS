@@ -23,10 +23,31 @@ import java.util.Map;
 /**
  * Read-only aggregate queries for the dashboard.
  *
- * <p>When {@code assignedTo} is not null every figure is scoped to that
- * person's tasks, which is what maintenance personnel see.</p>
+ * <p>A {@link Scope} limits every figure to the rows one person may see:
+ * maintenance personnel see their assigned tasks, teachers see the requests
+ * they filed, and administrators / the maintenance head see the whole school.</p>
  */
 public class DashboardDao {
+
+    /**
+     * Restricts the dashboard to one person. The column is chosen from a
+     * closed set here, never from user input, so it is safe to concatenate.
+     */
+    public record Scope(String column, Integer id) {
+        public static final Scope ALL = new Scope(null, null);
+
+        public static Scope assignedTo(int userId) {
+            return new Scope("assigned_to", userId);
+        }
+
+        public static Scope requestedBy(int userId) {
+            return new Scope("requester_id", userId);
+        }
+
+        public boolean restricted() {
+            return column != null && id != null;
+        }
+    }
 
     private static final String ACTIVE = "('PENDING','ASSIGNED','IN_PROGRESS','ON_HOLD')";
 
@@ -35,16 +56,16 @@ public class DashboardDao {
     private static final String C_PENDING = "#E8A200";
     private static final String C_OTHER = "#9AA6B2";
 
-    public DashboardData load(Integer assignedTo) throws SQLException {
+    public DashboardData load(Scope scope) throws SQLException {
         try (Connection c = Database.getConnection()) {
-            int pending = countStatuses(c, assignedTo, "PENDING");
-            int newToday = countNewToday(c, assignedTo);
-            int inProgress = countStatuses(c, assignedTo, "ASSIGNED", "IN_PROGRESS");
-            int dueThisWeek = countDueThisWeek(c, assignedTo);
-            int overdue = countOverdue(c, assignedTo);
-            int completed = countCompletedThisMonth(c, assignedTo);
+            int pending = countStatuses(c, scope, "PENDING");
+            int newToday = countNewToday(c, scope);
+            int inProgress = countStatuses(c, scope, "ASSIGNED", "IN_PROGRESS");
+            int dueThisWeek = countDueThisWeek(c, scope);
+            int overdue = countOverdue(c, scope);
+            int completed = countCompletedThisMonth(c, scope);
 
-            Map<String, Integer> byStatus = countsByStatus(c, assignedTo);
+            Map<String, Integer> byStatus = countsByStatus(c, scope);
             int total = byStatus.values().stream().mapToInt(Integer::intValue).sum();
 
             List<StatusSlice> slices = List.of(
@@ -60,9 +81,9 @@ public class DashboardDao {
                     overdue,
                     completed,
                     total,
-                    requestsPerMonth(c, assignedTo, 6),
+                    requestsPerMonth(c, scope, 6),
                     slices,
-                    recentRequests(c, assignedTo, 6)
+                    recentRequests(c, scope, 6)
             );
         }
     }
@@ -71,73 +92,73 @@ public class DashboardDao {
     // Counters
     // ------------------------------------------------------------------
 
-    private int countStatuses(Connection c, Integer assignedTo, String... statuses) throws SQLException {
+    private int countStatuses(Connection c, Scope scope, String... statuses) throws SQLException {
         String in = placeholders(statuses.length);
         String sql = "SELECT COUNT(*) FROM maintenance_requests WHERE status IN (" + in + ")"
-                + scope(assignedTo);
+                + scopeClause(scope);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             int i = 1;
             for (String s : statuses) {
                 ps.setString(i++, s);
             }
-            bindScope(ps, i, assignedTo);
+            bindScope(ps, i, scope);
             return scalar(ps);
         }
     }
 
-    private int countNewToday(Connection c, Integer assignedTo) throws SQLException {
+    private int countNewToday(Connection c, Scope scope) throws SQLException {
         String sql = "SELECT COUNT(*) FROM maintenance_requests"
                 + " WHERE status = 'PENDING' AND DATE(reported_at) = CURDATE()"
-                + scope(assignedTo);
+                + scopeClause(scope);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            bindScope(ps, 1, assignedTo);
+            bindScope(ps, 1, scope);
             return scalar(ps);
         }
     }
 
-    private int countDueThisWeek(Connection c, Integer assignedTo) throws SQLException {
+    private int countDueThisWeek(Connection c, Scope scope) throws SQLException {
         String sql = "SELECT COUNT(*) FROM maintenance_requests"
                 + " WHERE status IN " + ACTIVE
                 + " AND target_date IS NOT NULL"
                 + " AND target_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)"
-                + scope(assignedTo);
+                + scopeClause(scope);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            bindScope(ps, 1, assignedTo);
+            bindScope(ps, 1, scope);
             return scalar(ps);
         }
     }
 
-    private int countOverdue(Connection c, Integer assignedTo) throws SQLException {
+    private int countOverdue(Connection c, Scope scope) throws SQLException {
         String sql = "SELECT COUNT(*) FROM maintenance_requests"
                 + " WHERE status IN " + ACTIVE
                 + " AND target_date IS NOT NULL AND target_date < CURDATE()"
-                + scope(assignedTo);
+                + scopeClause(scope);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            bindScope(ps, 1, assignedTo);
+            bindScope(ps, 1, scope);
             return scalar(ps);
         }
     }
 
-    private int countCompletedThisMonth(Connection c, Integer assignedTo) throws SQLException {
+    private int countCompletedThisMonth(Connection c, Scope scope) throws SQLException {
         String sql = "SELECT COUNT(*) FROM maintenance_requests"
                 + " WHERE status IN ('COMPLETED','CLOSED')"
                 + " AND completed_at IS NOT NULL"
                 + " AND YEAR(completed_at) = YEAR(CURDATE())"
                 + " AND MONTH(completed_at) = MONTH(CURDATE())"
-                + scope(assignedTo);
+                + scopeClause(scope);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            bindScope(ps, 1, assignedTo);
+            bindScope(ps, 1, scope);
             return scalar(ps);
         }
     }
 
-    private Map<String, Integer> countsByStatus(Connection c, Integer assignedTo) throws SQLException {
+    private Map<String, Integer> countsByStatus(Connection c, Scope scope) throws SQLException {
         String sql = "SELECT status, COUNT(*) AS c FROM maintenance_requests WHERE 1 = 1"
-                + scope(assignedTo)
+                + scopeClause(scope)
                 + " GROUP BY status";
         Map<String, Integer> map = new LinkedHashMap<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            bindScope(ps, 1, assignedTo);
+            bindScope(ps, 1, scope);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     map.put(rs.getString("status"), rs.getInt("c"));
@@ -151,7 +172,7 @@ public class DashboardDao {
     // Charts
     // ------------------------------------------------------------------
 
-    private List<MonthPoint> requestsPerMonth(Connection c, Integer assignedTo, int months)
+    private List<MonthPoint> requestsPerMonth(Connection c, Scope scope, int months)
             throws SQLException {
         YearMonth current = YearMonth.now();
         YearMonth first = current.minusMonths(months - 1L);
@@ -159,12 +180,12 @@ public class DashboardDao {
 
         String sql = "SELECT DATE_FORMAT(reported_at, '%Y-%m') AS ym, COUNT(*) AS c"
                 + " FROM maintenance_requests WHERE reported_at >= ?"
-                + scope(assignedTo)
+                + scopeClause(scope)
                 + " GROUP BY ym";
         Map<String, Integer> counts = new LinkedHashMap<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setDate(1, java.sql.Date.valueOf(from));
-            bindScope(ps, 2, assignedTo);
+            bindScope(ps, 2, scope);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     counts.put(rs.getString("ym"), rs.getInt("c"));
@@ -186,7 +207,7 @@ public class DashboardDao {
     // Recent requests
     // ------------------------------------------------------------------
 
-    private List<RequestRow> recentRequests(Connection c, Integer assignedTo, int limit)
+    private List<RequestRow> recentRequests(Connection c, Scope scope, int limit)
             throws SQLException {
         String sql = "SELECT r.request_id, r.ticket_no, r.title, r.priority, r.status, r.reported_at,"
                 + " CONCAT(req.first_name, ' ', req.last_name) AS requester_name,"
@@ -198,15 +219,15 @@ public class DashboardDao {
                 + " JOIN users req ON req.user_id = r.requester_id"
                 + " LEFT JOIN facilities f ON f.facility_id = r.facility_id"
                 + " LEFT JOIN equipment e ON e.equipment_id = r.equipment_id"
-                + (assignedTo == null ? "" : " WHERE r.assigned_to = ?")
+                + (scope == null || !scope.restricted() ? "" : " WHERE r." + scope.column() + " = ?")
                 + " ORDER BY r.reported_at DESC, r.request_id DESC"
                 + " LIMIT ?";
 
         List<RequestRow> rows = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             int i = 1;
-            if (assignedTo != null) {
-                ps.setInt(i++, assignedTo);
+            if (scope != null && scope.restricted()) {
+                ps.setInt(i++, scope.id());
             }
             ps.setInt(i, limit);
             try (ResultSet rs = ps.executeQuery()) {
@@ -232,14 +253,14 @@ public class DashboardDao {
     // Helpers
     // ------------------------------------------------------------------
 
-    private static String scope(Integer assignedTo) {
-        return assignedTo == null ? "" : " AND assigned_to = ?";
+    private static String scopeClause(Scope scope) {
+        return scope == null || !scope.restricted() ? "" : " AND " + scope.column() + " = ?";
     }
 
-    private static void bindScope(PreparedStatement ps, int index, Integer assignedTo)
+    private static void bindScope(PreparedStatement ps, int index, Scope scope)
             throws SQLException {
-        if (assignedTo != null) {
-            ps.setInt(index, assignedTo);
+        if (scope != null && scope.restricted()) {
+            ps.setInt(index, scope.id());
         }
     }
 

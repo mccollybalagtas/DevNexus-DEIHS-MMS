@@ -3,6 +3,7 @@ package com.deihs.mms.service;
 import com.deihs.mms.dao.AuditDao;
 import com.deihs.mms.dao.MaintenanceRecordDao;
 import com.deihs.mms.dao.RequestDetailDao;
+import com.deihs.mms.dao.ScheduleDao;
 import com.deihs.mms.dao.UserDao;
 import com.deihs.mms.util.AuditDiff;
 import com.deihs.mms.model.AttachmentEntry;
@@ -11,8 +12,11 @@ import com.deihs.mms.model.HistoryEntry;
 import com.deihs.mms.model.RequestDetail;
 import com.deihs.mms.model.Role;
 import com.deihs.mms.model.User;
+import com.deihs.mms.model.WorkLog;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,6 +36,7 @@ public class RequestDetailService {
     private final UserDao userDao = new UserDao();
     private final AuditDao auditDao = new AuditDao();
     private final MaintenanceRecordDao recordDao = new MaintenanceRecordDao();
+    private final ScheduleDao scheduleDao = new ScheduleDao();
     private final NotificationService notifications = new NotificationService();
     private final com.deihs.mms.dao.AppSettingsDao appSettingsDao = new com.deihs.mms.dao.AppSettingsDao();
 
@@ -182,8 +187,12 @@ public class RequestDetailService {
             });
         }
 
+        if (StatusFlow.COMPLETED.equals(toStatus) && !recordDao.hasWorkLog(requestId)) {
+            throw new ValidationException(
+                    "Add at least one work-log entry before completing this request.");
+        }
         if (StatusFlow.COMPLETED.equals(toStatus) || StatusFlow.CLOSED.equals(toStatus)) {
-            enforceHighCostApproval(detail);
+            enforceHighCostApproval(detail, actor);
         }
 
         boolean ok = detailDao.changeStatus(requestId, actor.id(), detail.status(), toStatus, note);
@@ -201,6 +210,31 @@ public class RequestDetailService {
                 detail.ticketNo(), details, diff.oldValues(), diff.newValues());
         notifications.requestStatusChanged(requestId, detail.ticketNo(), detail.title(),
                 toStatus, detail.requesterId(), detail.assigneeId(), actor.id());
+
+        // A preventive work order that has just been completed rolls its
+        // schedule forward, so the next PM is generated from the new due date.
+        if (StatusFlow.COMPLETED.equals(toStatus)) {
+            advanceLinkedSchedule(requestId, actor);
+        }
+    }
+
+    /**
+     * Moves the schedule linked to this request to its next due date. Skips
+     * when the schedule has already been advanced (for example the work order
+     * was reopened and completed a second time).
+     */
+    private void advanceLinkedSchedule(int requestId, User actor) throws SQLException {
+        com.deihs.mms.model.Schedule schedule = scheduleDao.findByRequestId(requestId);
+        if (schedule == null) return;
+        LocalDate today = LocalDate.now();
+        if (schedule.nextDueDate() != null && schedule.nextDueDate().isAfter(today)) {
+            return;
+        }
+        LocalDate next = ScheduleService.advance(today, schedule.frequency());
+        scheduleDao.markDone(schedule.id(), today, next);
+        auditDao.log(actor.id(), "ADVANCE_SCHEDULE", "maintenance_schedules",
+                String.valueOf(schedule.id()),
+                "PM work order completed; next due " + next);
     }
 
     // ------------------------------------------------------------------
@@ -240,15 +274,17 @@ public class RequestDetailService {
     }
 
     // ------------------------------------------------------------------
-    // Repair cost
+    // Work log
     // ------------------------------------------------------------------
 
-    public java.math.BigDecimal repairCost(int requestId) throws SQLException {
-        return recordDao.findTotalCostByRequest(requestId);
+    public List<WorkLog> workLogs(int requestId, User user) throws SQLException, ValidationException {
+        load(requestId, user);
+        return recordDao.findWorkLogs(requestId);
     }
 
-    public boolean canEditCost(RequestDetail detail, User user) {
-        if (detail == null || user == null) return false;
+    /** The people doing the work keep the diary; teachers only read it. */
+    public boolean canLogWork(RequestDetail detail, User user) {
+        if (detail == null || user == null || detail.isTerminal()) return false;
         return switch (user.role()) {
             case ADMIN, MAINT_HEAD -> true;
             case PERSONNEL -> detail.assigneeId() != null && detail.assigneeId() == user.id();
@@ -256,9 +292,85 @@ public class RequestDetailService {
         };
     }
 
+    public WorkLog addWorkLog(int requestId, String actions, java.math.BigDecimal downtimeHours,
+                              LocalDateTime startedAt, LocalDateTime finishedAt, User actor)
+            throws SQLException, ValidationException {
+        RequestDetail detail = load(requestId, actor);
+        if (!canLogWork(detail, actor)) {
+            throw new ValidationException("You are not allowed to log work on this request.");
+        }
+        String body = clean(actions);
+        if (body == null) {
+            throw new ValidationException("Describe the work that was done.");
+        }
+        if (body.length() > 4000) {
+            throw new ValidationException("Keep the work-log entry under 4000 characters.");
+        }
+        if (downtimeHours != null && downtimeHours.signum() < 0) {
+            throw new ValidationException("Downtime cannot be negative.");
+        }
+        if (startedAt != null && finishedAt != null && finishedAt.isBefore(startedAt)) {
+            throw new ValidationException("The finish time cannot be before the start time.");
+        }
+        java.math.BigDecimal downtime = downtimeHours;
+        if (downtime == null && startedAt != null && finishedAt != null) {
+            long minutes = java.time.Duration.between(startedAt, finishedAt).toMinutes();
+            downtime = java.math.BigDecimal.valueOf(minutes)
+                    .divide(java.math.BigDecimal.valueOf(60), 2, java.math.RoundingMode.HALF_UP);
+        }
+        if (downtime != null) {
+            downtime = downtime.setScale(2, java.math.RoundingMode.HALF_UP);
+        }
+        int id = recordDao.addWorkLog(requestId, actor.id(), body, downtime, startedAt, finishedAt);
+        AuditDiff diff = AuditDiff.builder()
+                .put("downtimeHours", null, downtime)
+                .put("startedAt", null, startedAt)
+                .put("finishedAt", null, finishedAt);
+        auditDao.log(actor.id(), "ADD_WORK_LOG", "maintenance_requests", detail.ticketNo(),
+                "Work log #" + id + (downtime == null ? "" : " (" + downtime.toPlainString() + "h downtime)"),
+                diff.oldValues(), diff.newValues());
+        return new WorkLog(id, actor.id(), actor.fullName(), body, downtime,
+                startedAt, finishedAt, LocalDateTime.now());
+    }
+
+    // ------------------------------------------------------------------
+    // Repair cost
+    // ------------------------------------------------------------------
+
+    public java.math.BigDecimal repairCost(int requestId) throws SQLException {
+        return recordDao.findTotalCostByRequest(requestId);
+    }
+
+    /** Repair labour plus the cost of parts consumed, which is what approval must see. */
+    public java.math.BigDecimal combinedCost(int requestId) throws SQLException {
+        return recordDao.findTotalCostByRequest(requestId)
+                .add(recordDao.findPartsCostByRequest(requestId));
+    }
+
+    /**
+     * Cost and parts are frozen once the work is finished. Without this a
+     * closed, rejected, cancelled, or completed request could still have its
+     * cost rewritten, which would also sidestep the approval check.
+     */
+    public boolean canEditCost(RequestDetail detail, User user) {
+        if (detail == null || user == null || costLocked(detail)) return false;
+        return switch (user.role()) {
+            case ADMIN, MAINT_HEAD -> true;
+            case PERSONNEL -> detail.assigneeId() != null && detail.assigneeId() == user.id();
+            case STAFF -> false;
+        };
+    }
+
+    private static boolean costLocked(RequestDetail detail) {
+        return detail.isTerminal() || StatusFlow.COMPLETED.equals(detail.status());
+    }
+
     public void updateRepairCost(int requestId, java.math.BigDecimal cost, User actor)
             throws SQLException, ValidationException {
         RequestDetail detail = load(requestId, actor);
+        if (costLocked(detail)) {
+            throw new ValidationException("This request is finished; its cost can no longer be changed.");
+        }
         if (!canEditCost(detail, actor)) {
             throw new ValidationException("You are not allowed to edit repair cost for this request.");
         }
@@ -273,7 +385,17 @@ public class RequestDetailService {
         AuditDiff diff = AuditDiff.builder().put("repairCost", oldCost, cost);
         auditDao.log(actor.id(), "UPDATE_REPAIR_COST", "maintenance_requests",
                 detail.ticketNo(), "Repair cost set to " + cost.toPlainString(), diff.oldValues(), diff.newValues());
-        evaluateApprovalForCost(detail, cost, actor);
+        evaluateApprovalForCost(detail, combinedCost(requestId), actor);
+    }
+
+    /**
+     * Re-runs the high-cost rule after parts change. Called by the parts
+     * service so expensive parts cannot slip past approval.
+     */
+    public void recheckCostApproval(int requestId, User actor) throws SQLException {
+        RequestDetail detail = detailDao.load(requestId);
+        if (detail == null || costLocked(detail)) return;
+        evaluateApprovalForCost(detail, combinedCost(requestId), actor);
     }
 
     // ------------------------------------------------------------------
@@ -313,8 +435,9 @@ public class RequestDetailService {
             boolean needsRequest = !"APPROVED".equals(current) || detail.approvalCost() == null
                     || c.compareTo(detail.approvalCost()) > 0;
             if (needsRequest) {
-                detailDao.updateApproval(detail.id(), "PENDING", null,
-                        "Repair cost " + c.toPlainString() + " meets/exceeds threshold " + threshold, c);
+                String reason = "Repair plus parts total " + c.toPlainString()
+                        + " meets/exceeds threshold " + threshold;
+                detailDao.requestApproval(detail.id(), c, actor.id(), reason);
                 auditDao.log(actor.id(), "REQUEST_COST_APPROVAL", "maintenance_requests", detail.ticketNo(),
                         "High-cost approval requested at " + c.toPlainString(),
                         "approvalStatus=" + current, "approvalStatus=PENDING,cost=" + c.toPlainString());
@@ -328,10 +451,11 @@ public class RequestDetailService {
         }
     }
 
-    private void enforceHighCostApproval(RequestDetail detail) throws SQLException, ValidationException {
+    private void enforceHighCostApproval(RequestDetail detail, User actor)
+            throws SQLException, ValidationException {
         int threshold = highCostThreshold();
         if (threshold <= 0) return;
-        java.math.BigDecimal cost = recordDao.findTotalCostByRequest(detail.id());
+        java.math.BigDecimal cost = combinedCost(detail.id());
         if (cost.compareTo(java.math.BigDecimal.valueOf(threshold)) < 0) return;
         String st = detail.normalizedApprovalStatus();
         if ("APPROVED".equals(st)) return;
@@ -342,9 +466,10 @@ public class RequestDetailService {
             throw new ValidationException("This high-cost repair was rejected. Update the cost or get approval before completing/closing.");
         }
         // Threshold reached but no approval row yet - require it.
-        detailDao.updateApproval(detail.id(), "PENDING", null,
-                "Repair cost " + cost.toPlainString() + " meets/exceeds threshold " + threshold, cost);
-        notifications.approvalRequested(detail.id(), detail.ticketNo(), detail.title(), cost, 0);
+        detailDao.requestApproval(detail.id(), cost, actor.id(),
+                "Repair plus parts total " + cost.toPlainString()
+                        + " meets/exceeds threshold " + threshold);
+        notifications.approvalRequested(detail.id(), detail.ticketNo(), detail.title(), cost, actor.id());
         throw new ValidationException("This repair cost requires approval. An approval request has been created.");
     }
 
@@ -356,6 +481,11 @@ public class RequestDetailService {
         RequestDetail detail = load(requestId, actor);
         if (!"PENDING".equals(detail.normalizedApprovalStatus())) {
             throw new ValidationException("This request does not have a pending high-cost approval.");
+        }
+        Integer requestedBy = detailDao.approvalRequestedBy(requestId);
+        if (requestedBy != null && requestedBy == actor.id()) {
+            throw new ValidationException(
+                    "The person who entered the cost cannot approve it. Ask another administrator to decide.");
         }
         String note = clean(notes);
         if (!approve && note == null) {
@@ -396,24 +526,44 @@ public class RequestDetailService {
         }
     }
 
+    private static final long MAX_ATTACHMENT_BYTES = 10L * 1024 * 1024;
+    private static final java.util.Set<String> ALLOWED_ATTACHMENT_EXT = java.util.Set.of(".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf");
+    private static final java.util.Set<String> ALLOWED_ATTACHMENT_MIME = java.util.Set.of("image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf");
+
     private com.deihs.mms.model.AttachmentDraft storeAttachment(java.io.File file, String kind) throws ValidationException {
         try {
+            long size = java.nio.file.Files.size(file.toPath());
+            if (size > MAX_ATTACHMENT_BYTES) {
+                throw new ValidationException("File is too large. Maximum size is 10 MB.");
+            }
+            String original = file.getName();
+            String lower = original.toLowerCase(java.util.Locale.ROOT);
+            boolean extOk = ALLOWED_ATTACHMENT_EXT.stream().anyMatch(lower::endsWith);
+            if (!extOk) {
+                throw new ValidationException("Only images and PDF files are allowed.");
+            }
             java.nio.file.Path dir = java.nio.file.Path.of(System.getProperty("user.home"), "DEIHS-MMS", "attachments");
             java.nio.file.Files.createDirectories(dir);
-            String original = file.getName();
             String safe = original.replaceAll("[^A-Za-z0-9._-]", "_");
             String stored = java.util.UUID.randomUUID().toString().substring(0, 8) + "-" + safe;
             java.nio.file.Path target = dir.resolve(stored);
             java.nio.file.Files.copy(file.toPath(), target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             String mime = java.nio.file.Files.probeContentType(target);
             if (mime == null) {
-                String lower = original.toLowerCase(java.util.Locale.ROOT);
                 if (lower.endsWith(".png")) mime = "image/png";
                 else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) mime = "image/jpeg";
+                else if (lower.endsWith(".gif")) mime = "image/gif";
+                else if (lower.endsWith(".webp")) mime = "image/webp";
                 else if (lower.endsWith(".pdf")) mime = "application/pdf";
                 else mime = "application/octet-stream";
             }
+            if (mime == null || !ALLOWED_ATTACHMENT_MIME.contains(mime.toLowerCase(java.util.Locale.ROOT))) {
+                java.nio.file.Files.deleteIfExists(target);
+                throw new ValidationException("Only images and PDF files are allowed.");
+            }
             return new com.deihs.mms.model.AttachmentDraft(original, target.toString(), java.nio.file.Files.size(target), mime, kind);
+        } catch (ValidationException ve) {
+            throw ve;
         } catch (Exception e) {
             throw new ValidationException("The file could not be saved: " + e.getMessage());
         }

@@ -35,6 +35,7 @@ public class UserService {
         int id = userDao.create(clean.employeeNo(), clean.username(), hash,
                 clean.firstName(), clean.lastName(), clean.email(), clean.phone(),
                 clean.department(), clean.roleCode(), true);
+        userDao.setMustChangePassword(id, true);
         auditDao.log(actor.id(), "CREATE_USER", "users", String.valueOf(id),
                 clean.username() + " (" + clean.roleCode() + ")");
         return id;
@@ -45,6 +46,15 @@ public class UserService {
         UserDraft clean = clean(draft, true);
         validate(clean, userId, false);
         ensureUnique(clean, userId);
+
+        User existing = userDao.findById(userId)
+                .orElseThrow(() -> new ValidationException("That user no longer exists."));
+        if (existing.role() == Role.ADMIN && existing.active()
+                && !"ADMIN".equals(clean.roleCode())
+                && userDao.countActiveAdminsExcluding(userId) == 0) {
+            throw new ValidationException(
+                    "This is the last administrator. Promote another administrator before changing this role.");
+        }
 
         userDao.update(userId, clean.employeeNo(), clean.username(),
                 clean.firstName(), clean.lastName(), clean.email(), clean.phone(),
@@ -59,6 +69,15 @@ public class UserService {
         if (!active && actor.id() == userId) {
             throw new ValidationException("You cannot deactivate your own account.");
         }
+        if (!active) {
+            User existing = userDao.findById(userId)
+                    .orElseThrow(() -> new ValidationException("That user no longer exists."));
+            if (existing.role() == Role.ADMIN && existing.active()
+                    && userDao.countActiveAdminsExcluding(userId) == 0) {
+                throw new ValidationException(
+                        "This is the last administrator. Promote another administrator before deactivating this account.");
+            }
+        }
         userDao.setActive(userId, active);
         auditDao.log(actor.id(), active ? "ACTIVATE_USER" : "DEACTIVATE_USER",
                 "users", String.valueOf(userId), username);
@@ -67,10 +86,11 @@ public class UserService {
     public void resetPassword(int userId, String username, String newPassword, User actor)
             throws ValidationException, SQLException {
         requireAdmin(actor);
-        if (newPassword == null || newPassword.length() < 6) {
-            throw new ValidationException("Password must be at least 6 characters.");
+        String err = com.deihs.mms.util.PasswordPolicy.passwordError(newPassword);
+        if (err != null) {
+            throw new ValidationException(err);
         }
-        userDao.updatePassword(userId, AuthService.hashPassword(newPassword));
+        userDao.adminResetPassword(userId, AuthService.hashPassword(newPassword));
         auditDao.log(actor.id(), "RESET_PASSWORD", "users", String.valueOf(userId), username);
     }
 
@@ -155,8 +175,9 @@ public class UserService {
         if (d.employeeNo() == null || d.employeeNo().isEmpty()) {
             throw new ValidationException("Employee number is required.");
         }
-        if (d.username() == null || !USERNAME_RE.matcher(d.username()).matches()) {
-            throw new ValidationException("Username must be 3-50 characters (letters, numbers, dot, underscore, dash).");
+        String usernameError = com.deihs.mms.util.PasswordPolicy.usernameError(d.username());
+        if (usernameError != null) {
+            throw new ValidationException(usernameError);
         }
         if (d.firstName() == null || d.firstName().length() < 2) {
             throw new ValidationException("First name is required.");
@@ -167,8 +188,9 @@ public class UserService {
         if (d.roleCode() == null || !ROLE_CODES.contains(d.roleCode())) {
             throw new ValidationException("Choose a valid role.");
         }
-        if (requirePassword && (d.password() == null || d.password().length() < 6)) {
-            throw new ValidationException("Password must be at least 6 characters.");
+        if (requirePassword) {
+            String pwErr = com.deihs.mms.util.PasswordPolicy.passwordError(d.password());
+            if (pwErr != null) throw new ValidationException(pwErr);
         }
     }
 
@@ -178,6 +200,9 @@ public class UserService {
         }
         if (userDao.employeeNoExists(d.employeeNo(), excludeId)) {
             throw new ValidationException("Employee number is already in use.");
+        }
+        if (d.email() != null && !d.email().isBlank() && userDao.emailExists(d.email(), excludeId)) {
+            throw new ValidationException("Another account already uses that email address.");
         }
     }
 

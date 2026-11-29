@@ -12,6 +12,7 @@ import com.deihs.mms.model.RequestDetail;
 import com.deihs.mms.model.RequestPart;
 import com.deihs.mms.model.Role;
 import com.deihs.mms.model.User;
+import com.deihs.mms.model.WorkLog;
 import com.deihs.mms.service.PartService;
 import com.deihs.mms.service.Permissions;
 import com.deihs.mms.service.RequestDetailService;
@@ -49,6 +50,8 @@ import javafx.stage.FileChooser;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
 import java.util.function.IntFunction;
@@ -88,6 +91,9 @@ public class RequestDetailController {
     @FXML private VBox partsBox;
     @FXML private Label partsCostLabel;
     @FXML private Button addPartButton;
+    @FXML private VBox workLogBox;
+    @FXML private Label workLogSummary;
+    @FXML private Button addWorkLogButton;
     @FXML private VBox checklistBox;
     @FXML private Button applyChecklistButton;
     @FXML private Button addAttachmentButton;
@@ -116,7 +122,8 @@ public class RequestDetailController {
             BigDecimal repairCost,
             List<RequestPart> parts,
             BigDecimal partsCost,
-            List<com.deihs.mms.model.RequestChecklist> checklists
+            List<com.deihs.mms.model.RequestChecklist> checklists,
+            List<WorkLog> workLogs
     ) {
     }
 
@@ -168,7 +175,8 @@ public class RequestDetailController {
                         service.repairCost(requestId),
                         partService.partsForRequest(requestId),
                         partService.partsCost(requestId),
-                        checklistService.requestChecklists(requestId));
+                        checklistService.requestChecklists(requestId),
+                        service.workLogs(requestId, user));
             }
         };
 
@@ -223,6 +231,7 @@ public class RequestDetailController {
         renderInfo(detail, bundle.repairCost());
         renderActions(detail, bundle.repairCost());
         renderParts(bundle.parts(), bundle.partsCost());
+        renderWorkLogs(bundle.workLogs());
         renderChecklists(bundle.checklists());
         renderTimeline(bundle.history(), detail);
         renderComments(bundle.comments());
@@ -358,13 +367,211 @@ public class RequestDetailController {
     }
 
     // ------------------------------------------------------------------
+    // Work log
+    // ------------------------------------------------------------------
+
+    private static final DateTimeFormatter LOG_TIME = DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm");
+
+    private void renderWorkLogs(List<WorkLog> logs) {
+        workLogBox.getChildren().clear();
+
+        boolean canLog = detail != null && service.canLogWork(detail, user);
+        addWorkLogButton.setVisible(canLog);
+        addWorkLogButton.setManaged(canLog);
+
+        BigDecimal total = BigDecimal.ZERO;
+        if (logs != null) {
+            for (WorkLog w : logs) {
+                total = total.add(w.downtimeOrZero());
+            }
+        }
+        workLogSummary.setText(logs == null || logs.isEmpty()
+                ? ""
+                : "Downtime: " + total.stripTrailingZeros().toPlainString() + " h");
+
+        if (logs == null || logs.isEmpty()) {
+            workLogBox.getChildren().add(muted(canLog
+                    ? "No work logged yet. Log each visit so downtime and the repair history are recorded."
+                    : "No work has been logged for this request."));
+            return;
+        }
+
+        for (WorkLog w : logs) {
+            VBox entry = new VBox(4);
+            entry.getStyleClass().add("detail-card");
+
+            LocalDateTime stamp = w.startedAt() != null ? w.startedAt()
+                    : w.createdAt() != null ? w.createdAt() : w.finishedAt();
+            Label head = new Label(w.personnel()
+                    + (stamp == null ? "" : " · " + Format.dateTime(stamp)));
+            head.getStyleClass().add("form-label");
+
+            StringBuilder metaText = new StringBuilder();
+            metaText.append(w.downtimeOrZero().signum() > 0
+                    ? "Downtime " + w.downtimeOrZero().stripTrailingZeros().toPlainString() + " h"
+                    : "No downtime recorded");
+            if (w.startedAt() != null) {
+                metaText.append(" · Start ").append(w.startedAt().format(LOG_TIME));
+            }
+            if (w.finishedAt() != null) {
+                metaText.append(" · Finish ").append(w.finishedAt().format(LOG_TIME));
+            }
+            Label meta = new Label(metaText.toString());
+            meta.getStyleClass().add("part-line-meta");
+            meta.setWrapText(true);
+
+            Label body = new Label(w.actions());
+            body.setWrapText(true);
+
+            entry.getChildren().addAll(head, meta, body);
+            workLogBox.getChildren().add(entry);
+        }
+    }
+
+    @FXML
+    private void onAddWorkLog() {
+        if (detail == null) {
+            return;
+        }
+
+        TextArea actions = new TextArea();
+        actions.getStyleClass().addAll("input", "text-area-input");
+        actions.setPrefRowCount(3);
+        actions.setWrapText(true);
+        actions.setPromptText("What was checked, repaired, or replaced?");
+
+        TextField downtime = new TextField();
+        downtime.getStyleClass().add("input");
+        downtime.setPromptText("e.g. 2.5");
+
+        TextField started = new TextField();
+        started.getStyleClass().add("input");
+        started.setPromptText("yyyy-MM-dd HH:mm (optional)");
+
+        TextField finished = new TextField();
+        finished.getStyleClass().add("input");
+        finished.setPromptText("yyyy-MM-dd HH:mm (optional)");
+
+        Label error = new Label();
+        error.getStyleClass().add("form-error");
+        error.setWrapText(true);
+        error.setVisible(false);
+        error.setManaged(false);
+
+        VBox startedBox = new VBox(6,
+                new Label("Started") {{ getStyleClass().add("field-label"); }}, started);
+        VBox finishedBox = new VBox(6,
+                new Label("Finished") {{ getStyleClass().add("field-label"); }}, finished);
+        startedBox.setMaxWidth(Double.MAX_VALUE);
+        finishedBox.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(startedBox, Priority.ALWAYS);
+        HBox.setHgrow(finishedBox, Priority.ALWAYS);
+
+        VBox content = new VBox(8,
+                new Label("Record this visit so the repair history and downtime in Reports stay accurate.") {{
+                    getStyleClass().add("page-sub");
+                    setWrapText(true);
+                }},
+                new Label("Work done") {{ getStyleClass().add("field-label"); }},
+                actions,
+                new Label("Downtime (hours)") {{ getStyleClass().add("field-label"); }},
+                downtime,
+                new HBox(8, startedBox, finishedBox),
+                error);
+        content.setPrefWidth(460);
+
+        Dialog<ButtonType> dialog = buildDialog("Log Work", content);
+        ButtonType save = new ButtonType("Save Entry", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().setAll(save, ButtonType.CANCEL);
+        Node saveNode = dialog.getDialogPane().lookupButton(save);
+        saveNode.getStyleClass().add("btn-primary");
+
+        boolean[] saved = new boolean[1];
+        saveNode.addEventFilter(ActionEvent.ACTION, event -> {
+            error.setVisible(false);
+            error.setManaged(false);
+
+            BigDecimal hours = null;
+            String rawHours = downtime.getText() == null ? "" : downtime.getText().trim().replace(",", "");
+            if (!rawHours.isEmpty()) {
+                try {
+                    hours = new BigDecimal(rawHours);
+                } catch (NumberFormatException ex) {
+                    showInline(error, "Enter downtime as a number of hours, for example 2.5.");
+                    event.consume();
+                    return;
+                }
+            }
+            LocalDateTime start = parseLogTime(started.getText(), error);
+            if (start == null && hasText(started.getText())) {
+                event.consume();
+                return;
+            }
+            LocalDateTime end = parseLogTime(finished.getText(), error);
+            if (end == null && hasText(finished.getText())) {
+                event.consume();
+                return;
+            }
+
+            dialog.getDialogPane().setCursor(Cursor.WAIT);
+            try {
+                service.addWorkLog(requestId, actions.getText(), hours, start, end, user);
+                saved[0] = true;
+            } catch (ValidationException ex) {
+                showInline(error, ex.getMessage());
+                event.consume();
+            } catch (SQLException ex) {
+                showInline(error, ex.getMessage() == null
+                        ? "The work-log entry could not be saved." : ex.getMessage());
+                event.consume();
+            } finally {
+                dialog.getDialogPane().setCursor(Cursor.DEFAULT);
+            }
+        });
+
+        dialog.showAndWait();
+        if (saved[0]) {
+            load();
+        }
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
+    }
+
+    /** Parses an optional {@code yyyy-MM-dd HH:mm} field, or shows an error. */
+    private static LocalDateTime parseLogTime(String raw, Label error) {
+        if (!hasText(raw)) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(raw.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+        } catch (java.time.format.DateTimeParseException ex) {
+            showInline(error, "Use the format yyyy-MM-dd HH:mm for the start and finish times.");
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------
     // Parts used
     // ------------------------------------------------------------------
 
     private void renderChecklists(List<com.deihs.mms.model.RequestChecklist> checklists) {
         checklistBox.getChildren().clear();
+        boolean canEdit;
+        try {
+            canEdit = checklistService.canUpdate(requestId, user);
+        } catch (Exception ex) {
+            canEdit = false;
+        }
+        if (applyChecklistButton != null) {
+            applyChecklistButton.setVisible(canEdit);
+            applyChecklistButton.setManaged(canEdit);
+        }
         if (checklists == null || checklists.isEmpty()) {
-            Label empty = new Label("No checklist applied. Use a template for routine inspection steps.");
+            Label empty = new Label(canEdit
+                    ? "No checklist applied. Use a template for routine inspection steps."
+                    : "No checklist applied to this request.");
             empty.getStyleClass().add("page-sub");
             checklistBox.getChildren().add(empty);
             return;
@@ -380,6 +587,7 @@ public class RequestDetailController {
                 javafx.scene.control.CheckBox cb = new javafx.scene.control.CheckBox(item.text());
                 cb.setSelected(item.done());
                 cb.setWrapText(true);
+                cb.setDisable(!canEdit);
                 cb.setOnAction(e -> {
                     try {
                         checklistService.setItemDone(requestId, item.id(), cb.isSelected(), user);

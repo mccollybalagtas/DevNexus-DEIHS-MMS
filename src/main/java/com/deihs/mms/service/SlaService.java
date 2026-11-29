@@ -2,6 +2,7 @@ package com.deihs.mms.service;
 
 import com.deihs.mms.dao.AuditDao;
 import com.deihs.mms.db.Database;
+import com.deihs.mms.db.SchemaUpgrade;
 import com.deihs.mms.model.Role;
 
 import java.sql.Connection;
@@ -12,6 +13,9 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Checks SLA deadlines for active requests and escalates breached ones.
@@ -23,6 +27,45 @@ public class SlaService {
 
     private final AuditDao auditDao = new AuditDao();
     private final NotificationService notifications = new NotificationService();
+
+    /** How often the background check looks for newly overdue requests. */
+    private static final long CHECK_INTERVAL_MINUTES = 5;
+
+    private static volatile ScheduledExecutorService scheduler;
+
+    /**
+     * Starts a background thread that escalates late requests every few
+     * minutes. Before this existed a request was only escalated when someone
+     * signed in or pressed the manual check, so an unattended system could sit
+     * on a breach for hours.
+     */
+    public static synchronized void startScheduler() {
+        if (scheduler != null) return;
+        scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "deihs-sla-scheduler");
+            t.setDaemon(true);
+            return t;
+        });
+        scheduler.scheduleWithFixedDelay(() -> {
+            try {
+                // The database may have been unreachable when the app started.
+                SchemaUpgrade.ensure();
+                List<Escalation> performed = new SlaService().checkAndEscalate();
+                if (!performed.isEmpty()) {
+                    System.out.println("SLA scheduler escalated " + performed.size() + " request(s).");
+                }
+            } catch (Exception e) {
+                System.err.println("SLA scheduler error: " + e.getMessage());
+            }
+        }, 1, CHECK_INTERVAL_MINUTES, TimeUnit.MINUTES);
+    }
+
+    public static synchronized void stopScheduler() {
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+            scheduler = null;
+        }
+    }
 
     /**
      * Marks overdue SLA requests as breached and escalates them once.

@@ -200,8 +200,9 @@ public class LoginController {
         alert.setTitle("Forgot Password");
         alert.setHeaderText("Password resets are handled by the School Administrator");
         alert.setContentText("For security, passwords cannot be reset from this screen.\n\n"
-                + "Please contact the School Administrator (or the Maintenance Head) to request a reset. "
-                + "You will receive a temporary password and can change it after signing in.");
+                + "Only the School Administrator can reset a password. Please contact the "
+                + "administrator to request a reset. You will receive a temporary password and "
+                + "will be asked to choose a new one when you sign in.");
         ViewLoader.applyAppStyles(alert.getDialogPane());
         alert.showAndWait();
     }
@@ -291,7 +292,20 @@ public class LoginController {
         task.setOnFailed(e -> {
             setBusy(false, null);
             Throwable ex = task.getException();
-            if (ex instanceof AuthException auth) {
+            if (ex instanceof AuthService.PasswordChangeRequiredException pcr) {
+                lockout.reset();
+                stopLockoutPulse();
+                clearPassword();
+                User changed = promptForcedPasswordChange(pcr.user(), password);
+                if (changed != null) {
+                    persistRememberedUsername();
+                    Session.set(changed);
+                    openShell();
+                } else {
+                    showError("Password change required. Sign in again after updating your password.");
+                    focusPassword();
+                }
+            } else if (ex instanceof AuthException auth) {
                 lockout.registerFailure();
                 if (lockout.isLocked()) {
                     startLockoutCountdown("Too many failed attempts.");
@@ -379,7 +393,17 @@ public class LoginController {
                 User user = active.get();
                 userDao.touchLastLogin(user.id());
                 auditDao.log(user.id(), "LOGIN", "USER", String.valueOf(user.id()), "Signed in with Google");
-                Session.set(user);
+                User refreshed = userDao.findById(user.id()).orElse(user);
+                if (refreshed.mustChangePassword()) {
+                    User changed = promptForcedPasswordChange(refreshed, null);
+                    if (changed == null) {
+                        setBusy(false, null);
+                        showError("Password change required. Sign in again after updating your password.");
+                        return;
+                    }
+                    refreshed = changed;
+                }
+                Session.set(refreshed);
                 openShell();
                 return;
             }
@@ -537,6 +561,70 @@ public class LoginController {
         } else {
             passwordField.requestFocus();
         }
+    }
+
+    private User promptForcedPasswordChange(User user, String currentPassword) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Password Change Required");
+        dialog.setHeaderText("You must set a new password before continuing");
+        dialog.initModality(Modality.WINDOW_MODAL);
+        if (signInButton.getScene() != null) {
+            dialog.initOwner(signInButton.getScene().getWindow());
+        }
+
+        PasswordField np = new PasswordField();
+        np.setPromptText("New password");
+        PasswordField cp = new PasswordField();
+        cp.setPromptText("Confirm new password");
+        Label rules = new Label("Use at least 8 characters with uppercase, lowercase, number, and symbol. Max 64.");
+        rules.setWrapText(true);
+        rules.getStyleClass().add("form-hint");
+        Label msg = new Label();
+        msg.setWrapText(true);
+        msg.getStyleClass().add("form-error");
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(10, 0, 0, 0));
+        grid.add(new Label("New password"), 0, 0);
+        grid.add(np, 1, 0);
+        grid.add(new Label("Confirm"), 0, 1);
+        grid.add(cp, 1, 1);
+        grid.add(rules, 0, 2, 2, 1);
+        grid.add(msg, 0, 3, 2, 1);
+        dialog.getDialogPane().setContent(grid);
+        ButtonType save = new ButtonType("Update password", ButtonType.OK.getButtonData());
+        dialog.getDialogPane().getButtonTypes().addAll(save, ButtonType.CANCEL);
+        ViewLoader.applyAppStyles(dialog.getDialogPane());
+
+        Button saveBtn = (Button) dialog.getDialogPane().lookupButton(save);
+        saveBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+            String newPw = np.getText();
+            String confirm = cp.getText();
+            String err = PasswordPolicy.passwordError(newPw);
+            if (err != null) { msg.setText(err); ev.consume(); return; }
+            if (!newPw.equals(confirm)) { msg.setText("Passwords do not match."); ev.consume(); return; }
+            if (currentPassword != null && newPw.equals(currentPassword)) { msg.setText("Choose a different password from your temporary/current password."); ev.consume(); return; }
+            try {
+                userDao.updatePassword(user.id(), AuthService.hashPassword(newPw));
+                auditDao.log(user.id(), "FORCED_PASSWORD_CHANGE", "USER",
+                        String.valueOf(user.id()), "Changed password at sign-in");
+            } catch (Exception ex) {
+                msg.setText("Could not update password: " + ex.getMessage());
+                ev.consume();
+            }
+        });
+
+        Optional<ButtonType> result = dialog.showAndWait();
+        if (result.isPresent() && result.get() == save) {
+            try {
+                return userDao.findById(user.id()).orElse(user);
+            } catch (Exception ignored) {
+                return user;
+            }
+        }
+        return null;
     }
 
     private void openShell() {

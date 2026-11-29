@@ -183,8 +183,27 @@ public class ScheduleDao {
         return rows;
     }
 
-    public void setLastRequestId(int scheduleId, int requestId) throws SQLException {
-        String sql = "UPDATE maintenance_schedules SET last_request_id = ? WHERE schedule_id = ?";
+    /** Loads one schedule by id, or {@code null} when it does not exist. */
+    public Schedule findById(int scheduleId) throws SQLException {
+        return findOne(BASE_SELECT + " AND s.schedule_id = ?", scheduleId);
+    }
+
+    /** The schedule whose most recent preventive work order is this request. */
+    public Schedule findByRequestId(int requestId) throws SQLException {
+        return findOne(BASE_SELECT + " AND s.last_request_id = ? LIMIT 1", requestId);
+    }
+
+    private Schedule findOne(String sql, int id) throws SQLException {
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? map(rs) : null;
+            }
+        }
+    }
+
+    public void setLastRequestId(int scheduleId, int requestId) throws SQLException {        String sql = "UPDATE maintenance_schedules SET last_request_id = ? WHERE schedule_id = ?";
         try (Connection c = Database.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, requestId);

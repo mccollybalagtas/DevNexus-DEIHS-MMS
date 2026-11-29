@@ -80,6 +80,18 @@
             <VBox fx:id="partsBox" spacing="8"/>
         </VBox>
 
+        <!-- Work log -->
+        <VBox styleClass="card" spacing="10" maxWidth="Infinity">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label text="Work Log" styleClass="card-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="workLogSummary" styleClass="page-sub"/>
+                <Button fx:id="addWorkLogButton" text="+  Log Work" styleClass="btn-ghost"
+                        onAction="#onAddWorkLog"/>
+            </HBox>
+            <VBox fx:id="workLogBox" spacing="8"/>
+        </VBox>
+
         <!-- Checklists -->
         <VBox styleClass="card" spacing="10" maxWidth="Infinity">
             <HBox alignment="CENTER_LEFT" spacing="10">

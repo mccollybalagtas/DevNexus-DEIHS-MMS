@@ -139,6 +139,9 @@ public class ShellController {
 
     private final NotificationService notifications = new NotificationService();
     private Timeline notificationTimer;
+    private Timeline sessionGuardTimer;
+    private static final long IDLE_TIMEOUT_MS = 15L * 60 * 1000;
+    private final com.deihs.mms.dao.UserDao sessionUserDao = new com.deihs.mms.dao.UserDao();
 
     private record Nav(String key, String title, String icon) {
     }
@@ -178,6 +181,10 @@ public class ShellController {
                 Duration.seconds(45), e -> refreshNotifications()));
         notificationTimer.setCycleCount(Timeline.INDEFINITE);
         notificationTimer.play();
+
+        sessionGuardTimer = new Timeline(new KeyFrame(Duration.seconds(30), e -> checkSessionGuard()));
+        sessionGuardTimer.setCycleCount(Timeline.INDEFINITE);
+        sessionGuardTimer.play();
 
         runBackgroundChecks();
     }
@@ -688,12 +695,14 @@ public class ShellController {
             scene.getProperties().put(DISMISS_INSTALLED, Boolean.TRUE);
 
             scene.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+                Session.touch();
                 ShellController shell = activeShell;
                 if (shell != null) {
                     shell.handleScenePress(event);
                 }
             });
             scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+                Session.touch();
                 ShellController shell = activeShell;
                 if (shell != null && event.getCode() == KeyCode.ESCAPE) {
                     shell.handleEscape();
@@ -1691,11 +1700,49 @@ public class ShellController {
         if (!ok) {
             return;
         }
+        performSignOut("Signed out.");
+    }
+
+    private void performSignOut(String message) {
         hidePopover();
+        if (sessionGuardTimer != null) { sessionGuardTimer.stop(); sessionGuardTimer = null; }
+        if (notificationTimer != null) { notificationTimer.stop(); notificationTimer = null; }
         Session.clear();
         activeShell = null;
         Parent login = ViewLoader.load("/com/deihs/mms/view/LoginView.fxml");
         Main.setRoot(login);
+        if (message != null && !message.isBlank()) {
+            System.out.println(message);
+        }
+    }
+
+    private void checkSessionGuard() {
+        if (!Session.isLoggedIn()) return;
+        long idle = System.currentTimeMillis() - Session.lastActivityMs();
+        if (idle >= IDLE_TIMEOUT_MS) {
+            Platform.runLater(() -> {
+                AlertUtil.warn(contentArea.getScene() == null ? null : contentArea.getScene().getWindow(),
+                        "Session expired", "You were signed out after 15 minutes of inactivity.");
+                performSignOut("Signed out due to inactivity.");
+            });
+            return;
+        }
+        User u = Session.get();
+        Task<Boolean> t = new Task<>() {
+            @Override protected Boolean call() throws Exception {
+                return sessionUserDao.findById(u.id()).map(User::active).orElse(false);
+            }
+        };
+        t.setOnSucceeded(e -> {
+            if (Boolean.FALSE.equals(t.getValue()) && Session.isLoggedIn()) {
+                AlertUtil.warn(contentArea.getScene() == null ? null : contentArea.getScene().getWindow(),
+                        "Account deactivated", "Your account is no longer active. You have been signed out.");
+                performSignOut("Signed out because account was deactivated.");
+            }
+        });
+        Thread th = new Thread(t, "session-guard");
+        th.setDaemon(true);
+        th.start();
     }
 
     public String currentKey() {
