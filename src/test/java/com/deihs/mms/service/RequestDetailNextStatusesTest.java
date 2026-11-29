@@ -36,9 +36,29 @@ class RequestDetailNextStatusesTest {
                 role, "Dept", true, null, null, "green", "comfortable", true, 0, null, false);
     }
 
+    @Test
+    void completedRequestCostIsLocked() {
+        RequestDetail detail = completedRequest(10, 20);
+        User admin = user(1, Role.ADMIN);
+        assertFalse(service.canEditCost(detail, admin));
+    }
+
+    @Test
+    void inProgressAssigneeCanEditCost() {
+        User tech = user(20, Role.PERSONNEL);
+        RequestDetail detail = request(10, 20, "IN_PROGRESS");
+        assertTrue(service.canEditCost(detail, tech));
+    }
+
     private static RequestDetail completedRequest(int requesterId, int assigneeId) {
         return new RequestDetail(1, "T-0001", "Title", "Desc", "MEDIUM", "COMPLETED",
                 requesterId, "Req", assigneeId, "Tech", 1, "Cat", 1, "Fac", null, null,
                 LocalDateTime.now(), null, LocalDateTime.now(), null, null, false, null, null, null);
+    }
+
+    private static RequestDetail request(int requesterId, int assigneeId, String status) {
+        return new RequestDetail(1, "T-0001", "Title", "Desc", "MEDIUM", status,
+                requesterId, "Req", assigneeId, "Tech", 1, "Cat", 1, "Fac", null, null,
+                LocalDateTime.now(), null, null, null, null, false, null, null, null);
     }
 }
