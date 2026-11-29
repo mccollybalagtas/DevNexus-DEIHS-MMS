@@ -122,7 +122,7 @@ public class RequestService {
             if (!extOk) {
                 throw new ValidationException("Only image files (PNG, JPG, GIF, WEBP) are allowed.");
             }
-            Path dir = Path.of(System.getProperty("user.home"), "DEIHS-MMS", "attachments");
+            Path dir = com.deihs.mms.config.AppConfig.attachmentDir();
             Files.createDirectories(dir);
 
             String safe = original.replaceAll("[^A-Za-z0-9._-]", "_");

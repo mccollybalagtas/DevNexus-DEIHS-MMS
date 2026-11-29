@@ -564,7 +564,7 @@ public class RequestDetailService {
             if (!extOk) {
                 throw new ValidationException("Only images and PDF files are allowed.");
             }
-            java.nio.file.Path dir = java.nio.file.Path.of(System.getProperty("user.home"), "DEIHS-MMS", "attachments");
+            java.nio.file.Path dir = com.deihs.mms.config.AppConfig.attachmentDir();
             java.nio.file.Files.createDirectories(dir);
             String safe = original.replaceAll("[^A-Za-z0-9._-]", "_");
             String stored = java.util.UUID.randomUUID().toString().substring(0, 8) + "-" + safe;

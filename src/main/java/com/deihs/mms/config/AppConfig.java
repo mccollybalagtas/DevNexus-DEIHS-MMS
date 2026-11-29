@@ -126,4 +126,16 @@ public final class AppConfig {
                 + "&characterEncoding=UTF-8"
                 + "&connectTimeout=5000";
     }
+
+    /**
+     * Base directory for attachment storage. Defaults to user-home/DEIHS-MMS/attachments.
+     * Set attachments.dir to a shared LAN path for multi-PC access.
+     */
+    public static java.nio.file.Path attachmentDir() {
+        String configured = get("attachments.dir", "").trim();
+        if (!configured.isEmpty()) {
+            return java.nio.file.Path.of(configured);
+        }
+        return java.nio.file.Path.of(System.getProperty("user.home"), "DEIHS-MMS", "attachments");
+    }
 }
