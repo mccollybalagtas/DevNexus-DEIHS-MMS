@@ -38,7 +38,7 @@ public final class StatusFlow {
             ASSIGNED, List.of(IN_PROGRESS, ON_HOLD, CANCELLED),
             IN_PROGRESS, List.of(ON_HOLD, COMPLETED),
             ON_HOLD, List.of(IN_PROGRESS, CANCELLED),
-            COMPLETED, List.of(CLOSED),
+            COMPLETED, List.of(CLOSED, IN_PROGRESS),
             CLOSED, List.of(),
             REJECTED, List.of(),
             CANCELLED, List.of()

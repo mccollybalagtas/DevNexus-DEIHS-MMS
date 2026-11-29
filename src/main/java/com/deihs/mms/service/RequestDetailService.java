@@ -151,10 +151,16 @@ public class RequestDetailService {
             if (detail.assigneeId() == null || detail.assigneeId() != user.id()) {
                 return List.of();
             }
-        } else if (!Permissions.canUpdateAnyRequestStatus(user)) {
-            return List.of();
+            return new ArrayList<>(StatusFlow.allowed(detail.status(), true));
         }
-        return new ArrayList<>(StatusFlow.allowed(detail.status(), personnel));
+        if (Permissions.canUpdateAnyRequestStatus(user)) {
+            return new ArrayList<>(StatusFlow.allowed(detail.status(), false));
+        }
+        // Requester can confirm or reopen their own completed request.
+        if (detail.requesterId() == user.id() && StatusFlow.COMPLETED.equals(detail.status())) {
+            return new ArrayList<>(List.of(StatusFlow.CLOSED, StatusFlow.IN_PROGRESS));
+        }
+        return List.of();
     }
 
     /** Moves a request to a new status after re-checking role and workflow. */
@@ -163,26 +169,39 @@ public class RequestDetailService {
         RequestDetail detail = load(requestId, actor);
 
         boolean personnel = actor.role() == Role.PERSONNEL;
-        if (!personnel && !Permissions.canUpdateAnyRequestStatus(actor)) {
+        boolean manager = Permissions.canUpdateAnyRequestStatus(actor);
+        boolean requesterOwner = detail.requesterId() == actor.id();
+        boolean requesterConfirmOrReopen = requesterOwner
+                && StatusFlow.COMPLETED.equals(detail.status())
+                && (StatusFlow.CLOSED.equals(toStatus) || StatusFlow.IN_PROGRESS.equals(toStatus));
+
+        if (personnel) {
+            if (detail.assigneeId() == null || detail.assigneeId() != actor.id()) {
+                throw new ValidationException("You can only update work assigned to you.");
+            }
+        } else if (!manager && !requesterConfirmOrReopen) {
             throw new ValidationException("You are not allowed to change a request's status.");
-        }
-        if (personnel && (detail.assigneeId() == null || detail.assigneeId() != actor.id())) {
-            throw new ValidationException("You can only update work assigned to you.");
         }
         if (detail.isTerminal()) {
             throw new ValidationException(
                     "This request is " + detail.status().toLowerCase() + " and can no longer change.");
         }
-        if (!StatusFlow.canMove(detail.status(), toStatus, personnel)) {
+        boolean allowed = StatusFlow.canMove(detail.status(), toStatus, personnel);
+        if (!allowed && requesterConfirmOrReopen) {
+            allowed = StatusFlow.CLOSED.equals(toStatus) || StatusFlow.IN_PROGRESS.equals(toStatus);
+        }
+        if (!allowed) {
             throw new ValidationException("A " + pretty(detail.status())
                     + " request cannot move to " + pretty(toStatus) + ".");
         }
 
         String note = clean(remarks);
-        if (StatusFlow.requiresRemarks(toStatus) && note == null) {
+        boolean reopen = StatusFlow.COMPLETED.equals(detail.status()) && StatusFlow.IN_PROGRESS.equals(toStatus);
+        if ((StatusFlow.requiresRemarks(toStatus) || reopen) && note == null) {
             throw new ValidationException(switch (toStatus) {
                 case StatusFlow.REJECTED -> "Say why the request is being rejected.";
                 case StatusFlow.ON_HOLD -> "Say why the work is being put on hold.";
+                case StatusFlow.IN_PROGRESS -> "Say why the completed request is being reopened.";
                 default -> "Say why the request is being cancelled.";
             });
         }

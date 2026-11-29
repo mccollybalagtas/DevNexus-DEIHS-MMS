@@ -259,11 +259,13 @@ public class RequestDetailDao {
                         UPDATE maintenance_requests
                         SET status = ?,
                             completed_at = CASE
-                                WHEN ? = 'COMPLETED' AND completed_at IS NULL
-                                THEN NOW() ELSE completed_at END,
+                                WHEN ? = 'COMPLETED' AND completed_at IS NULL THEN NOW()
+                                WHEN ? IN ('IN_PROGRESS','ASSIGNED','PENDING','ON_HOLD') THEN NULL
+                                ELSE completed_at END,
                             closed_at = CASE
-                                WHEN ? = 'CLOSED' AND closed_at IS NULL
-                                THEN NOW() ELSE closed_at END,
+                                WHEN ? = 'CLOSED' AND closed_at IS NULL THEN NOW()
+                                WHEN ? IN ('IN_PROGRESS','ASSIGNED','PENDING','ON_HOLD','COMPLETED') THEN NULL
+                                ELSE closed_at END,
                             resolution_notes = CASE
                                 WHEN ? = 'COMPLETED' AND ? IS NOT NULL
                                 THEN ? ELSE resolution_notes END
@@ -273,9 +275,11 @@ public class RequestDetailDao {
                     ps.setString(2, toStatus);
                     ps.setString(3, toStatus);
                     ps.setString(4, toStatus);
-                    ps.setString(5, remarks);
-                    ps.setString(6, remarks);
-                    ps.setInt(7, requestId);
+                    ps.setString(5, toStatus);
+                    ps.setString(6, toStatus);
+                    ps.setString(7, remarks);
+                    ps.setString(8, remarks);
+                    ps.setInt(9, requestId);
                     ps.executeUpdate();
                 }
 

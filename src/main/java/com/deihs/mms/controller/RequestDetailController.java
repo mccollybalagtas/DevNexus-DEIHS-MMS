@@ -982,7 +982,13 @@ public class RequestDetailController {
         statusBox.setMaxWidth(Double.MAX_VALUE);
         statusBox.setPromptText("Choose the new status");
         for (String status : next) {
-            statusBox.getItems().add(new Choice(status, Format.pretty(status)));
+            String label = Format.pretty(status);
+            if (detail != null && StatusFlow.COMPLETED.equals(detail.status()) && StatusFlow.IN_PROGRESS.equals(status)) {
+                label = "Reopen (In Progress)";
+            } else if (detail != null && StatusFlow.COMPLETED.equals(detail.status()) && StatusFlow.CLOSED.equals(status)) {
+                label = "Confirm / Close";
+            }
+            statusBox.getItems().add(new Choice(status, label));
         }
 
         Label remarksLabel = new Label("Remarks (optional)");
@@ -993,9 +999,14 @@ public class RequestDetailController {
         remarks.setWrapText(true);
 
         statusBox.valueProperty().addListener((o, old, val) -> {
-            boolean required = val != null && StatusFlow.requiresRemarks(val.value());
+            boolean reopen = val != null && detail != null
+                    && StatusFlow.COMPLETED.equals(detail.status())
+                    && StatusFlow.IN_PROGRESS.equals(val.value());
+            boolean required = val != null && (StatusFlow.requiresRemarks(val.value()) || reopen);
             remarksLabel.setText(required ? "Remarks (required)" : "Remarks (optional)");
-            remarks.setPromptText(required
+            remarks.setPromptText(reopen
+                    ? "Explain why this completed request is being reopened"
+                    : required
                     ? "Explain why this request is taking this path"
                     : "Anything worth recording for this status change");
         });
