@@ -302,6 +302,14 @@ public class RequestsController {
         return choice == null ? null : choice.value();
     }
 
+    @FXML
+    private void onClearFilters() {
+        searchField.clear();
+        statusFilter.getSelectionModel().selectFirst();
+        priorityFilter.getSelectionModel().selectFirst();
+        load();
+    }
+
     // ------------------------------------------------------------------
     // New request
     // ------------------------------------------------------------------

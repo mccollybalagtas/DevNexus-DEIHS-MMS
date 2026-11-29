@@ -48,6 +48,7 @@ public class DashboardController {
     @FXML private Label kpiCompleted;
     @FXML private Label kpiCompletedSub;
     @FXML private Label yearLabel;
+    @FXML private Label lastUpdatedLabel;
 
     @FXML private BarChart<String, Number> monthlyChart;
     @FXML private CategoryAxis monthAxis;
@@ -169,6 +170,9 @@ public class DashboardController {
         applyMonthlyChart(data.monthly());
         applyDonut(data.slices(), data.total());
         recentTable.getItems().setAll(data.recent());
+        if (lastUpdatedLabel != null) {
+            lastUpdatedLabel.setText("Updated " + java.time.LocalTime.now().withNano(0).toString());
+        }
     }
 
     private void applyMonthlyChart(List<MonthPoint> points) {

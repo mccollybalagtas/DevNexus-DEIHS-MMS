@@ -89,6 +89,7 @@
         <VBox styleClass="card" spacing="8">
             <HBox alignment="CENTER_LEFT" spacing="8">
                 <Label text="Recent Requests" styleClass="card-title"/>
+                <Label fx:id="lastUpdatedLabel" text="" styleClass="result-count"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Label text="View all →" styleClass="card-link" onMouseClicked="#onViewAllRequests"/>
             </HBox>

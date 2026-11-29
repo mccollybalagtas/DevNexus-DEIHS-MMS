@@ -34,6 +34,7 @@
                        maxWidth="430" HBox.hgrow="ALWAYS"/>
             <ComboBox fx:id="statusFilter" styleClass="combo-input" prefWidth="158"/>
             <ComboBox fx:id="priorityFilter" styleClass="combo-input" prefWidth="146"/>
+            <Button text="Clear filters" styleClass="btn-link" onAction="#onClearFilters"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="countLabel" styleClass="result-count" text=""/>
         </HBox>
