@@ -521,7 +521,7 @@ public final class LanWebServerService {
                 .append(option("PENDING","Pending",status)).append(option("ASSIGNED","Assigned",status))
                 .append(option("IN_PROGRESS","In Progress",status)).append(option("ON_HOLD","On Hold",status))
                 .append(option("COMPLETED","Completed",status)).append(option("CLOSED","Closed",status))
-                .append(option("CANCELLED","Cancelled",status)).append(option("OVERDUE","Overdue",status))
+                .append(option("CANCELLED","Cancelled",status)).append(option("OVERDUE","Overdue",status)).append(option("SLA_BREACHED","SLA Breached",status))
                 .append("</select></div>");
         b.append("<div><label>Priority</label><select name='priority'>").append(option("", "All priorities", priority))
                 .append(option("CRITICAL","Critical",priority)).append(option("HIGH","High",priority))

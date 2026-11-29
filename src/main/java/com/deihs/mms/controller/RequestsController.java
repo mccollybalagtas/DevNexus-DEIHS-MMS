@@ -161,6 +161,7 @@ public class RequestsController {
     private void buildFilters() {
         statusFilter.getItems().add(new Choice(null, "All statuses"));
         statusFilter.getItems().add(new Choice("OVERDUE", "Overdue (open)"));
+        statusFilter.getItems().add(new Choice("SLA_BREACHED", "SLA Breached"));
         for (String s : List.of("PENDING", "ASSIGNED", "IN_PROGRESS", "ON_HOLD",
                 "COMPLETED", "CLOSED", "REJECTED", "CANCELLED")) {
             statusFilter.getItems().add(new Choice(s, Format.pretty(s)));

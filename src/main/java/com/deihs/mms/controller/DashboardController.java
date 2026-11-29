@@ -285,7 +285,7 @@ public class DashboardController {
 
     @FXML
     private void onSlaBreachedClick() {
-        requestNavigator.accept("OVERDUE", null);
+        requestNavigator.accept("SLA_BREACHED", null);
     }
 
     @FXML

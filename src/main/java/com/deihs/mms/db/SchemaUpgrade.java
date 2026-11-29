@@ -255,11 +255,23 @@ public final class SchemaUpgrade {
                 return;
             }
         }
-        try (Statement s = c.createStatement()) {
-            s.executeUpdate("ALTER TABLE `users` ADD UNIQUE KEY `uk_users_email` (`email`(190))");
-        } catch (SQLException e) {
-            System.err.println("Schema upgrade: could not add unique email index: " + e.getMessage());
+        // Try progressively safer index definitions for different MySQL/MariaDB configs.
+        String[] attempts = {
+                "ALTER TABLE `users` ADD UNIQUE KEY `uk_users_email` (`email`)",
+                "ALTER TABLE `users` ADD UNIQUE KEY `uk_users_email` (`email`(191))",
+                "ALTER TABLE `users` ADD UNIQUE KEY `uk_users_email` (`email`(100))"
+        };
+        SQLException last = null;
+        for (String ddl : attempts) {
+            try (Statement s = c.createStatement()) {
+                s.executeUpdate(ddl);
+                return;
+            } catch (SQLException e) {
+                last = e;
+            }
         }
+        System.err.println("Schema upgrade: could not add unique email index: "
+                + (last == null ? "unknown error" : last.getMessage()));
     }
 
     private static boolean indexExists(Connection c, String table, String indexName) throws SQLException {

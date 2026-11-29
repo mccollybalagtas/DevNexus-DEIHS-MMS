@@ -77,6 +77,9 @@ public class RequestDao {
             if ("OVERDUE".equalsIgnoreCase(status)) {
                 sql.append(" AND r.status IN ('PENDING','ASSIGNED','IN_PROGRESS','ON_HOLD')")
                    .append(" AND r.target_date IS NOT NULL AND r.target_date < CURDATE()");
+            } else if ("SLA_BREACHED".equalsIgnoreCase(status)) {
+                sql.append(" AND r.status IN ('PENDING','ASSIGNED','IN_PROGRESS','ON_HOLD')")
+                   .append(" AND r.sla_breached_at IS NOT NULL");
             } else {
                 sql.append(" AND r.status = ?");
                 params.add(status);
