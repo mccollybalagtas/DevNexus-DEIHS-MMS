@@ -55,7 +55,7 @@ public final class EmailVerifier {
      * code is still generated so the caller can decide whether to fall back to
      * development mode or ask the user to try again.
      */
-    public Challenge send(String address) throws SmtpMailer.MailException {
+    public Challenge send(String address) throws Exception {
         String target = address == null ? "" : address.trim().toLowerCase(Locale.ROOT);
         if (target.isEmpty()) {
             throw new SmtpMailer.MailException("Enter an e-mail address first.");

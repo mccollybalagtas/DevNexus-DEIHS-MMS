@@ -13,6 +13,8 @@ public record DashboardData(
         int overdue,
         int completedThisMonth,
         int total,
+        int unassignedCritical,
+        int slaBreached,
         List<MonthPoint> monthly,
         List<StatusSlice> slices,
         List<RequestRow> recent

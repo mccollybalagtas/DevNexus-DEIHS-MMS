@@ -64,6 +64,8 @@ public class DashboardDao {
             int dueThisWeek = countDueThisWeek(c, scope);
             int overdue = countOverdue(c, scope);
             int completed = countCompletedThisMonth(c, scope);
+            int unassignedCritical = countUnassignedCritical(c, scope);
+            int slaBreached = countSlaBreached(c, scope);
 
             Map<String, Integer> byStatus = countsByStatus(c, scope);
             int total = byStatus.values().stream().mapToInt(Integer::intValue).sum();
@@ -81,6 +83,7 @@ public class DashboardDao {
                     overdue,
                     completed,
                     total,
+                    unassignedCritical, slaBreached,
                     requestsPerMonth(c, scope, 6),
                     slices,
                     recentRequests(c, scope, 6)
@@ -145,6 +148,28 @@ public class DashboardDao {
                 + " AND completed_at IS NOT NULL"
                 + " AND YEAR(completed_at) = YEAR(CURDATE())"
                 + " AND MONTH(completed_at) = MONTH(CURDATE())"
+                + scopeClause(scope);
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            bindScope(ps, 1, scope);
+            return scalar(ps);
+        }
+    }
+
+    private int countUnassignedCritical(Connection c, Scope scope) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM maintenance_requests"
+                + " WHERE status IN " + ACTIVE
+                + " AND priority = 'CRITICAL' AND assigned_to IS NULL"
+                + scopeClause(scope);
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            bindScope(ps, 1, scope);
+            return scalar(ps);
+        }
+    }
+
+    private int countSlaBreached(Connection c, Scope scope) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM maintenance_requests"
+                + " WHERE status IN " + ACTIVE
+                + " AND sla_breached_at IS NOT NULL"
                 + scopeClause(scope);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             bindScope(ps, 1, scope);

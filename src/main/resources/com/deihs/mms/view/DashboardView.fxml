@@ -85,6 +85,29 @@
             </VBox>
         </HBox>
 
+        <!-- Attention -->
+        <VBox styleClass="card" spacing="10">
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label text="Needs Attention" styleClass="card-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="Open filtered requests" styleClass="result-count"/>
+            </HBox>
+            <HBox spacing="12">
+                <VBox spacing="2" styleClass="card" HBox.hgrow="ALWAYS" onMouseClicked="#onOverdueClick" style="-fx-cursor:hand; -fx-padding:12;">
+                    <Label text="OVERDUE" styleClass="kpi-label"/>
+                    <Label fx:id="attentionOverdue" text="0" styleClass="kpi-value" style="-fx-font-size:22px;"/>
+                </VBox>
+                <VBox spacing="2" styleClass="card" HBox.hgrow="ALWAYS" onMouseClicked="#onSlaBreachedClick" style="-fx-cursor:hand; -fx-padding:12;">
+                    <Label text="SLA BREACHED" styleClass="kpi-label"/>
+                    <Label fx:id="attentionSla" text="0" styleClass="kpi-value" style="-fx-font-size:22px;"/>
+                </VBox>
+                <VBox spacing="2" styleClass="card" HBox.hgrow="ALWAYS" onMouseClicked="#onUnassignedCriticalClick" style="-fx-cursor:hand; -fx-padding:12;">
+                    <Label text="UNASSIGNED CRITICAL" styleClass="kpi-label"/>
+                    <Label fx:id="attentionCritical" text="0" styleClass="kpi-value" style="-fx-font-size:22px;"/>
+                </VBox>
+            </HBox>
+        </VBox>
+
         <!-- Recent requests -->
         <VBox styleClass="card" spacing="8">
             <HBox alignment="CENTER_LEFT" spacing="8">

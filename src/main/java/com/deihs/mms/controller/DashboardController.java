@@ -49,6 +49,9 @@ public class DashboardController {
     @FXML private Label kpiCompletedSub;
     @FXML private Label yearLabel;
     @FXML private Label lastUpdatedLabel;
+    @FXML private Label attentionOverdue;
+    @FXML private Label attentionSla;
+    @FXML private Label attentionCritical;
 
     @FXML private BarChart<String, Number> monthlyChart;
     @FXML private CategoryAxis monthAxis;
@@ -163,6 +166,9 @@ public class DashboardController {
 
         kpiOverdue.setText(String.valueOf(data.overdue()));
         kpiOverdueSub.setText(data.overdue() == 0 ? "All on schedule" : "Needs attention");
+        if (attentionOverdue != null) attentionOverdue.setText(String.valueOf(data.overdue()));
+        if (attentionSla != null) attentionSla.setText(String.valueOf(data.slaBreached()));
+        if (attentionCritical != null) attentionCritical.setText(String.valueOf(data.unassignedCritical()));
 
         kpiCompleted.setText(String.valueOf(data.completedThisMonth()));
         kpiCompletedSub.setText(scoped ? "Completed (mine)" : "This month");
@@ -275,5 +281,15 @@ public class DashboardController {
     @FXML
     private void onCompletedClick() {
         requestNavigator.accept("COMPLETED", null);
+    }
+
+    @FXML
+    private void onSlaBreachedClick() {
+        requestNavigator.accept("OVERDUE", null);
+    }
+
+    @FXML
+    private void onUnassignedCriticalClick() {
+        requestNavigator.accept(null, "CRITICAL");
     }
 }
