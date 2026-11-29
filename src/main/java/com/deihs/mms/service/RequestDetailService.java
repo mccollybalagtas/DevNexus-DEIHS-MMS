@@ -32,13 +32,31 @@ public class RequestDetailService {
 
     public static final String HIGH_COST_THRESHOLD_KEY = "high_cost_approval_threshold";
 
-    private final RequestDetailDao detailDao = new RequestDetailDao();
-    private final UserDao userDao = new UserDao();
-    private final AuditDao auditDao = new AuditDao();
-    private final MaintenanceRecordDao recordDao = new MaintenanceRecordDao();
-    private final ScheduleDao scheduleDao = new ScheduleDao();
-    private final NotificationService notifications = new NotificationService();
-    private final com.deihs.mms.dao.AppSettingsDao appSettingsDao = new com.deihs.mms.dao.AppSettingsDao();
+    private final RequestDetailDao detailDao;
+    private final UserDao userDao;
+    private final AuditDao auditDao;
+    private final MaintenanceRecordDao recordDao;
+    private final ScheduleDao scheduleDao;
+    private final NotificationService notifications;
+    private final com.deihs.mms.dao.AppSettingsDao appSettingsDao;
+
+    public RequestDetailService() {
+        this(new RequestDetailDao(), new UserDao(), new AuditDao(), new MaintenanceRecordDao(),
+                new ScheduleDao(), new NotificationService(), new com.deihs.mms.dao.AppSettingsDao());
+    }
+
+    public RequestDetailService(RequestDetailDao detailDao, UserDao userDao, AuditDao auditDao,
+                                MaintenanceRecordDao recordDao, ScheduleDao scheduleDao,
+                                NotificationService notifications,
+                                com.deihs.mms.dao.AppSettingsDao appSettingsDao) {
+        this.detailDao = detailDao;
+        this.userDao = userDao;
+        this.auditDao = auditDao;
+        this.recordDao = recordDao;
+        this.scheduleDao = scheduleDao;
+        this.notifications = notifications;
+        this.appSettingsDao = appSettingsDao;
+    }
 
     // ------------------------------------------------------------------
     // Reads
