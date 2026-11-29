@@ -80,23 +80,30 @@ public final class AppConfig {
     }
 
     public static String get(String key) {
-        return PROPS.getProperty(key);
+        String sys = System.getProperty(key);
+        return sys != null ? sys : PROPS.getProperty(key);
     }
 
     public static String get(String key, String fallback) {
+        String sys = System.getProperty(key);
+        if (sys != null) return sys;
         return PROPS.getProperty(key, fallback);
     }
 
     public static int getInt(String key, int fallback) {
+        String sys = System.getProperty(key);
+        String raw = sys != null ? sys : PROPS.getProperty(key);
+        if (raw == null) return fallback;
         try {
-            return Integer.parseInt(PROPS.getProperty(key, String.valueOf(fallback)).trim());
+            return Integer.parseInt(raw.trim());
         } catch (NumberFormatException e) {
             return fallback;
         }
     }
 
     public static boolean getBoolean(String key, boolean fallback) {
-        String v = PROPS.getProperty(key);
+        String sys = System.getProperty(key);
+        String v = sys != null ? sys : PROPS.getProperty(key);
         if (v == null) return fallback;
         v = v.trim().toLowerCase();
         return "1".equals(v) || "true".equals(v) || "yes".equals(v) || "on".equals(v);
