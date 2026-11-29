@@ -210,22 +210,25 @@ public class RequestDetailDao {
             try {
                 String current = lockStatus(c, requestId);
                 if (current == null || !current.equals(expectedStatus)
-                        || !("PENDING".equals(current) || "ASSIGNED".equals(current))) {
+                        || !("PENDING".equals(current) || "ASSIGNED".equals(current)
+                             || "IN_PROGRESS".equals(current) || "ON_HOLD".equals(current))) {
                     c.rollback();
                     return false;
                 }
+                String nextStatus = "PENDING".equals(current) ? "ASSIGNED" : current;
 
                 try (PreparedStatement ps = c.prepareStatement("""
                         UPDATE maintenance_requests
-                        SET assigned_to = ?, status = 'ASSIGNED'
+                        SET assigned_to = ?, status = ?
                         WHERE request_id = ?
                         """)) {
                     ps.setInt(1, assigneeId);
-                    ps.setInt(2, requestId);
+                    ps.setString(2, nextStatus);
+                    ps.setInt(3, requestId);
                     ps.executeUpdate();
                 }
 
-                insertHistory(c, requestId, current, "ASSIGNED", actorId, remarks);
+                insertHistory(c, requestId, current, nextStatus, actorId, remarks);
                 c.commit();
                 return true;
             } catch (SQLException e) {

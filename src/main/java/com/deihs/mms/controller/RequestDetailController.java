@@ -320,7 +320,9 @@ public class RequestDetailController {
 
         if (Permissions.canAssignRequests(user)
                 && (StatusFlow.PENDING.equals(d.status())
-                    || StatusFlow.ASSIGNED.equals(d.status()))) {
+                    || StatusFlow.ASSIGNED.equals(d.status())
+                    || StatusFlow.IN_PROGRESS.equals(d.status())
+                    || StatusFlow.ON_HOLD.equals(d.status()))) {
             Button assign = new Button(d.assignee() == null ? "Assign" : "Reassign");
             assign.getStyleClass().add("btn-primary");
             assign.setOnAction(e -> openAssignDialog());

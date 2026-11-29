@@ -101,9 +101,11 @@ public class RequestDetailService {
 
         RequestDetail detail = load(requestId, actor);
         if (!StatusFlow.PENDING.equals(detail.status())
-                && !StatusFlow.ASSIGNED.equals(detail.status())) {
+                && !StatusFlow.ASSIGNED.equals(detail.status())
+                && !StatusFlow.IN_PROGRESS.equals(detail.status())
+                && !StatusFlow.ON_HOLD.equals(detail.status())) {
             throw new ValidationException(
-                    "Only pending or assigned requests can be reassigned.");
+                    "Only pending, assigned, in-progress, or on-hold requests can be reassigned.");
         }
 
         User assignee = userDao.findById(assigneeId)
@@ -123,11 +125,12 @@ public class RequestDetailService {
                     "This request was updated by someone else. Reopen it and try again.");
         }
 
+        String nextStatus = "PENDING".equals(detail.status()) ? "ASSIGNED" : detail.status();
         String details = "Assigned to " + assignee.fullName()
                 + (note == null ? "" : " - " + note);
         AuditDiff diff = AuditDiff.builder()
                 .put("assignee", detail.assignee(), assignee.fullName())
-                .put("status", detail.status(), "ASSIGNED");
+                .put("status", detail.status(), nextStatus);
         auditDao.log(actor.id(), "ASSIGN_REQUEST", "maintenance_requests",
                 detail.ticketNo(), details, diff.oldValues(), diff.newValues());
         notifications.requestAssigned(requestId, detail.ticketNo(), assigneeId,
