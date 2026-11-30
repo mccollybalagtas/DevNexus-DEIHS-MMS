@@ -502,7 +502,16 @@ public class ShellController {
             try {
                 FXMLLoader loader = ViewLoader.loader("/com/deihs/mms/view/ReportsView.fxml");
                 Parent view = loader.load();
-                return view;
+                // The report page is taller than a 640 px-high window, so put it
+                // in the same scrolling frame the dashboard uses. Without this
+                // the VBox forces the shell past the window and clips the top bar.
+                ScrollPane scroll = new ScrollPane(view);
+                scroll.setFitToWidth(true);
+                scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                scroll.getStyleClass().add("page-scroll");
+                scroll.setMaxWidth(Double.MAX_VALUE);
+                scroll.setMaxHeight(Double.MAX_VALUE);
+                return scroll;
             } catch (IOException | RuntimeException e) {
                 return errorView(nav.title(), e);
             }
