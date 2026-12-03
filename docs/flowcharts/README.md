@@ -1,29 +1,32 @@
-# DEIHS MMS Formal System Flowcharts
+# DEIHS MMS System Flowchart
 
-A set of eleven A3 drawing sheets that document the complete behavior of the
-DEIHS Maintenance Management System. The sheets use standard flowchart
-symbols (terminators, processes, decisions, I/O parallelograms, databases,
-documents, and on/off-page connectors) plus a state diagram and a domain-level
-data map.
+One concise, presentation-ready flowchart that explains how a maintenance
+request moves through the DEIHS Maintenance Management System. It is written
+for a non-technical audience: one main path, three Yes/No decisions, two short
+correction loops, and one rejection branch.
 
-## Sheet index
+Deliverable: [`../DEIHS_MMS_System_Flowchart.pdf`](../DEIHS_MMS_System_Flowchart.pdf)
+(A4 portrait, 1 page) with a 300-dpi PNG preview in the same location.
 
-| # | File stem | Scope |
-|---|-----------|-------|
-| 01 | `00_Master_System_Flowchart` | End-to-end master flow: login, role menu, all modules, audit, logout |
-| 02 | `01_Authentication_Accounts` | Login, lockout, forced password change, registration, user management, profile |
-| 03 | `02_Request_Submission_Assignment` | Request filing, validation, photo, assignment, reassignment, work queue |
-| 04 | `03_Work_Execution_Closure` | Work logging, parts consumption, cost approval, completion, closure, reopen |
-| 05 | `04_Facilities_Equipment_QR` | Facility and equipment registry, QR label generation, scan-to-request |
-| 06 | `05_Preventive_Maintenance` | PM schedules, due detection, work-order generation, manual completion |
-| 07 | `06_Parts_Inventory_Checklists` | Parts catalog, receiving, stock adjustment, low-stock alerts, checklists |
-| 08 | `07_Reports_Dashboard_Governance` | Dashboard KPIs, reports, CSV/PDF export, audit log, notifications, SLA |
-| 09 | `08_Backup_Settings_LAN` | Backup, restore, settings, SMTP, LAN server, multi-PC access |
-| 10 | `09_Request_Status_States` | Request lifecycle state diagram with role rules |
-| 11 | `10_Data_Flow_Database` | Domain-level data flow and runtime schema map (23 tables + 1 view) |
+## What the chart shows
 
-The merged deliverable is [`../DEIHS_MMS_Flowcharts.pdf`](../DEIHS_MMS_Flowcharts.pdf)
-(11 A3 pages: 1, 10 and 11 landscape; 2-9 portrait).
+| Step | Meaning |
+|------|---------|
+| **START** | The user opens the system. |
+| **Log In** | Username and password are entered. |
+| **Login valid?** | Yes continues; No shows an error and returns to Log In. |
+| **Open Dashboard** | A role-based menu and alerts are displayed. |
+| **Enter Request Details** | Location, problem, and photo are captured. |
+| **Details complete?** | Yes continues; No asks for missing fields and returns. |
+| **Submit for Review** | The Maintenance Head is notified. |
+| **Request approved?** | Yes assigns work; No rejects the request and notifies the requester. |
+| **Assign and Perform Work** | Personnel fix the issue and update status, parts, and cost. |
+| **Complete, Close and Record** | Work is confirmed; reports and the audit trail are updated. |
+| **END — Completed / Rejected** | The request finishes in one of two terminal states. |
+
+Facilities, preventive-maintenance schedules, parts inventory, and reports are
+supporting modules. They are summarized in the header note rather than drawn
+as extra branches, so the chart stays readable.
 
 ## Rendering
 
@@ -31,31 +34,22 @@ Requirements: Graphviz (`dot`), `rsvg-convert`, and Python 3.10+.
 
 ```bash
 cd docs/flowcharts
-python3 build_flowcharts.py                  # all sheets
-python3 build_flowcharts.py 00_Master_System_Flowchart   # one sheet
+python3 build_system_flowchart.py
 ```
 
-Each run writes `<stem>.dot`, `.svg`, `.pdf`, and a 300-dpi `.png` next to the
-scripts. Rebuild the merged PDF after rendering:
+Each run writes `DEIHS_MMS_System_Flowchart.dot`, `.svg`, `.pdf`, and a 300-dpi
+`.png` next to the script. Copy the PDF and PNG to `docs/` after rendering:
 
 ```bash
-pdfunite 00_Master_System_Flowchart.pdf 01_Authentication_Accounts.pdf \
-  02_Request_Submission_Assignment.pdf 03_Work_Execution_Closure.pdf \
-  04_Facilities_Equipment_QR.pdf 05_Preventive_Maintenance.pdf \
-  06_Parts_Inventory_Checklists.pdf 07_Reports_Dashboard_Governance.pdf \
-  08_Backup_Settings_LAN.pdf 09_Request_Status_States.pdf \
-  10_Data_Flow_Database.pdf ../DEIHS_MMS_Flowcharts.pdf
+cp DEIHS_MMS_System_Flowchart.pdf DEIHS_MMS_System_Flowchart.png ../
 ```
 
 ## Implementation notes
 
-- `flowlib.py` owns sheet geometry, the title block, legend, and the
-  Graphviz-to-SVG composition. One sheet unit is 1/200 inch, so the PDF is
-  true A3 and the PNG is 300 dpi.
-- `build_flowcharts.py` defines every sheet. Helper functions:
-  `n()` node, `e()` orthogonal edge, `bar()` fork/join bar, `chain()` linear
-  sequence, `cluster()` subgraph.
-- Orthogonal routes use `xlabel`; the state and data sheets switch to
-  `splines="spline"` so ordinary edge labels stay centred on the curve.
-- Detail sheets 2-9 render on A3 portrait; the master, state, and data sheets
-  use A3 landscape.
+- `build_system_flowchart.py` defines the flow, page chrome, and legend. One
+  drawing unit is 1/200 inch, so the PDF is true A4 portrait.
+- `flowlib.py` provides the shared Graphviz node/edge helpers and `dot_document`.
+- The Graphviz body is composed onto the A4 sheet, then scaled to fit the
+  window between the header and the legend.
+- Every decision diamond has exactly two exits, labelled **Yes** and **No**.
+  Correction paths are dashed red; the rejection path ends separately.

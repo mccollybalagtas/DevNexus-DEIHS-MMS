@@ -1,0 +1,49 @@
+
+      digraph flow {
+        graph [rankdir=TB, splines=ortho, nodesep=0.48, ranksep=0.13,
+               pad=0.15, bgcolor="transparent", fontname="Liberation Sans",
+               newrank=true];
+        node  [fontname="Liberation Sans", fontsize=11.0, margin="0.16,0.09",
+               penwidth=1.35, style="rounded,filled", fillcolor="#EAF1FB",
+               color="#1F4E79", fontcolor="#111827"];
+        edge  [fontname="Liberation Sans", fontsize=9.5, color="#374151",
+               fontcolor="#111827", arrowsize=0.75, penwidth=1.25];
+
+        "start" [label=<<B>START</B>>, fillcolor="#DCFCE7", color="#166534", shape=box, style="rounded,filled", peripheries=1, width="2.10", height="0.46"];
+"login" [label=<<B>Log In</B><BR/><FONT POINT-SIZE="9">Username and password</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">All users</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled", width="3.25", height="0.64"];
+"valid" [label=<<B>Login valid?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.70", height="0.72"];
+"err" [label=<<B>Show Error</B><BR/><FONT POINT-SIZE="9">Ask the user to try again</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">System</FONT>>, fillcolor="#FEF2F2", color="#DC2626", shape=box, style="rounded,filled", width="2.15", height="0.62"];
+"dash" [label=<<B>Open Dashboard</B><BR/><FONT POINT-SIZE="9">Role-based menu and alerts</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">All users</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", width="3.25", height="0.62"];
+"details" [label=<<B>Enter Request Details</B><BR/><FONT POINT-SIZE="9">Location, problem and photo</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">Requester</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled", width="3.25", height="0.66"];
+"complete" [label=<<B>Details complete?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.80", height="0.72"];
+"fix" [label=<<B>Ask for Missing Details</B><BR/><FONT POINT-SIZE="9">Highlight the required fields</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">System</FONT>>, fillcolor="#FEF2F2", color="#DC2626", shape=box, style="rounded,filled", width="2.35", height="0.62"];
+"submit" [label=<<B>Submit for Review</B><BR/><FONT POINT-SIZE="9">Notify the Maintenance Head</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">System / Head</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", width="3.25", height="0.62"];
+"approved" [label=<<B>Request approved?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.85", height="0.72"];
+"reject" [label=<<B>Reject and Notify</B><BR/><FONT POINT-SIZE="9">Give a reason to the requester</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">Maintenance Head</FONT>>, fillcolor="#FEE2E2", color="#B91C1C", shape=box, style="rounded,filled", width="2.45", height="0.66"];
+"endrej" [label=<<B>END — Rejected</B>>, fillcolor="#FEE2E2", color="#991B1B", shape=box, style="rounded,filled", peripheries=1, width="2.35", height="0.46"];
+"work" [label=<<B>Assign and Perform Work</B><BR/><FONT POINT-SIZE="9">Personnel fix the issue; update status, parts and cost</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">Head / Personnel</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", width="3.25", height="0.68"];
+"close" [label=<<B>Complete, Close and Record</B><BR/><FONT POINT-SIZE="9">Confirm the work; update reports and audit trail</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">Head / System</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", width="3.35", height="0.68"];
+"endok" [label=<<B>END — Completed</B>>, fillcolor="#FEE2E2", color="#991B1B", shape=box, style="rounded,filled", peripheries=1, width="2.45", height="0.46"];
+
+"start" -> "login" [];
+"login" -> "valid" [];
+"valid" -> "err" [xlabel="No", constraint="false", fontcolor="#B91C1C"];
+"err" -> "login" [style="dashed", constraint="false", color="#B91C1C", fontcolor="#B91C1C"];
+"valid" -> "dash" [xlabel="Yes", fontcolor="#047857"];
+"dash" -> "details" [];
+"details" -> "complete" [];
+"complete" -> "fix" [xlabel="No", constraint="false", fontcolor="#B91C1C"];
+"fix" -> "details" [style="dashed", constraint="false", color="#B91C1C"];
+"complete" -> "submit" [xlabel="Yes", fontcolor="#047857"];
+"submit" -> "approved" [];
+"approved" -> "reject" [xlabel="No", constraint="false", fontcolor="#B91C1C"];
+"reject" -> "endrej" [fontcolor="#B91C1C"];
+"approved" -> "work" [xlabel="Yes", fontcolor="#047857"];
+"work" -> "close" [];
+"close" -> "endok" [];
+
+{rank=same; valid; err;}
+{rank=same; complete; fix;}
+{rank=same; approved; reject;}
+{rank=same; work; endrej;}
+      }
