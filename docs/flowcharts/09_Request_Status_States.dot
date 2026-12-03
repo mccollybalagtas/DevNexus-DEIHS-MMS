@@ -1,0 +1,44 @@
+
+      digraph flow {
+        graph [rankdir=TB, splines=spline, nodesep=0.55, ranksep=0.62,
+               pad=0.15, bgcolor="transparent", fontname="Liberation Sans",
+               newrank=true];
+        node  [fontname="Liberation Sans", fontsize=10.5, margin="0.16,0.09",
+               penwidth=1.35, style="rounded,filled", fillcolor="#EAF1FB",
+               color="#1F4E79", fontcolor="#111827"];
+        edge  [fontname="Liberation Sans", fontsize=9.5, color="#374151",
+               fontcolor="#111827", arrowsize=0.75, penwidth=1.25];
+
+        "start" [label=<>, fillcolor="#111827", color="#111827", shape=circle, style="filled", width=0.22, height=0.22, fixedsize=true, label=""];
+"PENDING" [label=<<B>PENDING</B><BR/><FONT POINT-SIZE="9">request filed</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", margin="0.22,0.12"];
+"ASSIGNED" [label=<<B>ASSIGNED</B><BR/><FONT POINT-SIZE="9">personnel chosen</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", margin="0.22,0.12"];
+"IN_PROGRESS" [label=<<B>IN_PROGRESS</B><BR/><FONT POINT-SIZE="9">work underway</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", margin="0.22,0.12"];
+"ON_HOLD" [label=<<B>ON_HOLD</B><BR/><FONT POINT-SIZE="9">waiting / blocked</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", margin="0.22,0.12"];
+"COMPLETED" [label=<<B>COMPLETED</B><BR/><FONT POINT-SIZE="9">work finished</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", margin="0.22,0.12"];
+"CLOSED" [label=<<B>CLOSED</B><BR/><FONT POINT-SIZE="9">verified + archived</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", margin="0.22,0.12"];
+"REJECTED" [label=<<B>REJECTED</B><BR/><FONT POINT-SIZE="9">not accepted</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", margin="0.22,0.12"];
+"CANCELLED" [label=<<B>CANCELLED</B><BR/><FONT POINT-SIZE="9">withdrawn</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled", margin="0.22,0.12"];
+"final" [label=<>, fillcolor="#FEE2E2", color="#991B1B", shape=doublecircle, style="filled", width=0.46, height=0.46, fixedsize=true];
+
+"start" -> "PENDING" [];
+"PENDING" -> "ASSIGNED" [label="assign [HEAD / ADMIN]"];
+"PENDING" -> "REJECTED" [label="reject + remarks"];
+"PENDING" -> "CANCELLED" [label="cancel + remarks"];
+"ASSIGNED" -> "IN_PROGRESS" [label="start [PERSONNEL]"];
+"ASSIGNED" -> "ON_HOLD" [label="hold + remarks"];
+"ASSIGNED" -> "CANCELLED" [label="cancel + remarks"];
+"IN_PROGRESS" -> "ON_HOLD" [label="hold + remarks"];
+"IN_PROGRESS" -> "COMPLETED" [label="finish"];
+"ON_HOLD" -> "IN_PROGRESS" [label="resume"];
+"ON_HOLD" -> "CANCELLED" [label="cancel + remarks"];
+"COMPLETED" -> "CLOSED" [label="close [HEAD / ADMIN]"];
+"COMPLETED" -> "IN_PROGRESS" [label="reopen"];
+"CLOSED" -> "final" [];
+"REJECTED" -> "final" [];
+"CANCELLED" -> "final" [];
+
+"legend1" [label=<<B>Role rule</B><BR/><FONT POINT-SIZE="9">PERSONNEL may only move their own work:</FONT><BR/><FONT POINT-SIZE="9">ASSIGNED -&gt; IN_PROGRESS -&gt; COMPLETED</FONT><BR/><FONT POINT-SIZE="9">plus hold / resume. Remarks are required</FONT><BR/><FONT POINT-SIZE="9">for REJECTED, ON_HOLD and CANCELLED.</FONT>>, fillcolor="#F3F4F6", color="#9CA3AF", shape=note, style="filled"];
+"legend2" [label=<<B>Terminal states</B><BR/><FONT POINT-SIZE="9">CLOSED, REJECTED and CANCELLED</FONT><BR/><FONT POINT-SIZE="9">cannot leave their state.</FONT>>, fillcolor="#F3F4F6", color="#9CA3AF", shape=note, style="filled"];
+
+{rank=sink; legend1; legend2;}
+      }

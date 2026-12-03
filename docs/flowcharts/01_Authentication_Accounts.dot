@@ -1,0 +1,72 @@
+
+      digraph flow {
+        graph [rankdir=TB, splines=ortho, nodesep=0.36, ranksep=0.4,
+               pad=0.15, bgcolor="transparent", fontname="Liberation Sans",
+               newrank=true];
+        node  [fontname="Liberation Sans", fontsize=10, margin="0.16,0.09",
+               penwidth=1.35, style="rounded,filled", fillcolor="#EAF1FB",
+               color="#1F4E79", fontcolor="#111827"];
+        edge  [fontname="Liberation Sans", fontsize=9.5, color="#374151",
+               fontcolor="#111827", arrowsize=0.75, penwidth=1.25];
+
+        "start" [label=<<B>START</B>>, fillcolor="#DCFCE7", color="#166534", shape=box, style="rounded,filled", peripheries=1];
+"login" [label=<<B>Open Login Screen</B><BR/><FONT POINT-SIZE="9">username + password</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled"];
+"auth" [label=<<B>Authenticate</B><BR/><FONT POINT-SIZE="9">AuthService.login()</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">bcrypt compare · audit</FONT>>, fillcolor="#E0F2FE", color="#0369A1", shape=box, style="filled", peripheries=2];
+"ok" [label=<<B>Credentials valid?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.70", height="0.95"];
+"fail" [label=<<B>Increment failed_attempts</B><BR/><FONT POINT-SIZE="9">show generic error</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"max" [label=<<B>5 failures?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.30", height="0.95"];
+"lock" [label=<<B>Lock 15 minutes</B><BR/><FONT POINT-SIZE="9">audit LOGIN_FAILED</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"reset" [label=<<B>Reset failed_attempts</B><BR/><FONT POINT-SIZE="9">on successful login</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"chg" [label=<<B>Password change required?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="3.60", height="0.95"];
+"force" [label=<<B>Force Change Password</B><BR/><FONT POINT-SIZE="9">validate · bcrypt · UPDATE hash</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled"];
+"load" [label=<<B>Load Role &amp; Permissions</B><BR/><FONT POINT-SIZE="9">roles · users tables</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"active" [label=<<B>Account active?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.30", height="0.95"];
+"deny" [label=<<B>Deny Access + Audit</B>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"dash" [label=<<B>Open Role-Based Dashboard</B><BR/><FONT POINT-SIZE="9">menu filtered by role</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"fork" [shape=rect, style=filled, fillcolor="#111827", color="#111827", label="", width=8.6, height=0.10, fixedsize=false];
+"reg" [label=<<B>Registration Request</B><BR/><FONT POINT-SIZE="9">STAFF self-register</FONT><BR/><FONT POINT-SIZE="9">validate school ID + email</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"otp" [label=<<B>Email OTP Verification</B><BR/><FONT POINT-SIZE="9">account_requests.email_verified</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled"];
+"approve" [label=<<B>Admin Review / Approved?</B><BR/><FONT POINT-SIZE="9">account_requests decision</FONT>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="3.60", height="0.95"];
+"reject" [label=<<B>Reject + Notify</B><BR/><FONT POINT-SIZE="9">audit decision</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"create" [label=<<B>Create User with Role</B><BR/><FONT POINT-SIZE="9">INSERT users + audit</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"users" [label=<<B>User Management</B><BR/><FONT POINT-SIZE="9">create · edit · deactivate</FONT><BR/><FONT POINT-SIZE="9">reset password</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"profile" [label=<<B>Profile &amp; Password</B><BR/><FONT POINT-SIZE="9">edit info · change password</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"join" [shape=rect, style=filled, fillcolor="#111827", color="#111827", label="", width=8.6, height=0.10, fixedsize=false];
+"audit" [label=<<B>Audit Log</B><BR/><FONT POINT-SIZE="9">every write recorded</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"end" [label=<<B>END SESSION</B>>, fillcolor="#FEE2E2", color="#991B1B", shape=box, style="rounded,filled", peripheries=1];
+
+"start" -> "login" [];
+"login" -> "auth" [];
+"auth" -> "ok" [];
+"ok" -> "fail" [xlabel="No"];
+"fail" -> "max" [];
+"max" -> "lock" [xlabel="Yes"];
+"lock" -> "end" [];
+"max" -> "login" [xlabel="No - retry", style="dashed", constraint="false"];
+"ok" -> "reset" [xlabel="Yes"];
+"reset" -> "chg" [];
+"chg" -> "force" [xlabel="Yes"];
+"force" -> "load" [];
+"chg" -> "load" [xlabel="No"];
+"load" -> "active" [];
+"active" -> "deny" [xlabel="No"];
+"deny" -> "end" [];
+"active" -> "dash" [xlabel="Yes"];
+"dash" -> "fork" [];
+"fork" -> "reg" [];
+"fork" -> "users" [];
+"fork" -> "profile" [];
+"reg" -> "otp" [];
+"otp" -> "approve" [];
+"approve" -> "reject" [xlabel="No"];
+"reject" -> "end" [];
+"approve" -> "create" [xlabel="Yes"];
+"create" -> "join" [];
+"users" -> "join" [];
+"profile" -> "join" [];
+"join" -> "audit" [];
+"audit" -> "end" [];
+
+{rank=same; reg; users; profile;}
+{rank=same; fork; dash;}
+      }

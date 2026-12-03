@@ -1,0 +1,56 @@
+
+      digraph flow {
+        graph [rankdir=TB, splines=ortho, nodesep=0.4, ranksep=0.4,
+               pad=0.15, bgcolor="transparent", fontname="Liberation Sans",
+               newrank=true];
+        node  [fontname="Liberation Sans", fontsize=10, margin="0.16,0.09",
+               penwidth=1.35, style="rounded,filled", fillcolor="#EAF1FB",
+               color="#1F4E79", fontcolor="#111827"];
+        edge  [fontname="Liberation Sans", fontsize=9.5, color="#374151",
+               fontcolor="#111827", arrowsize=0.75, penwidth=1.25];
+
+        "start" [label=<<B>START</B>>, fillcolor="#DCFCE7", color="#166534", shape=box, style="rounded,filled", peripheries=1];
+"dash" [label=<<B>Staff Dashboard</B><BR/><FONT POINT-SIZE="9">role-scoped</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"form" [label=<<B>New Request Form</B><BR/><FONT POINT-SIZE="9">title · category · facility/equipment</FONT><BR/><FONT POINT-SIZE="9">priority · description · photo</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled"];
+"valid" [label=<<B>Validate Fields</B><BR/><FONT POINT-SIZE="9">RequestService.validate()</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">required · length · lookup</FONT>>, fillcolor="#E0F2FE", color="#0369A1", shape=box, style="filled", peripheries=2];
+"ok" [label=<<B>Valid?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.30", height="0.95"];
+"err" [label=<<B>Show Field Errors</B><BR/><FONT POINT-SIZE="9">keep entered values</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"save" [label=<<B>Save Request + Photo</B><BR/><FONT POINT-SIZE="9">status PENDING · history entry</FONT><BR/><FONT POINT-SIZE="9">attachment stored</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"audit" [label=<<B>Audit + Notify Heads</B><BR/><FONT POINT-SIZE="9">CREATE_REQUEST · new-request alert</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"ticket" [label=<<B>Show Ticket Number</B><BR/><FONT POINT-SIZE="9">confirmation screen</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled"];
+"list" [label=<<B>Open Request List / Detail</B><BR/><FONT POINT-SIZE="9">filter · search · header · history</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"view" [label=<<B>Can view?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.30", height="0.95"];
+"denied" [label=<<B>Access Denied</B><BR/><FONT POINT-SIZE="9">audit attempt</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"assign" [label=<<B>Assign to Personnel</B><BR/><FONT POINT-SIZE="9">select active PERSONNEL</FONT>>, fillcolor="#FFEDD5", color="#9A3412", shape=box, style="filled"];
+"aok" [label=<<B>Assignee valid?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.30", height="0.95"];
+"aerr" [label=<<B>Show Assignment Error</B><BR/><FONT POINT-SIZE="9">role / active / not found</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"update" [label=<<B>UPDATE Assignee + Status</B><BR/><FONT POINT-SIZE="9">PENDING -&gt; ASSIGNED</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"hist2" [label=<<B>History + Notify Assignee</B><BR/><FONT POINT-SIZE="9">ASSIGNED entry · work alert</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"queue" [label=<<B>Personnel Work Queue</B><BR/><FONT POINT-SIZE="9">own assigned requests</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"end" [label=<<B>END</B>>, fillcolor="#FEE2E2", color="#991B1B", shape=box, style="rounded,filled", peripheries=1];
+
+"start" -> "dash" [];
+"dash" -> "form" [];
+"form" -> "valid" [];
+"valid" -> "ok" [];
+"ok" -> "err" [xlabel="No"];
+"err" -> "form" [style="dashed", constraint="false"];
+"ok" -> "save" [xlabel="Yes"];
+"save" -> "audit" [];
+"audit" -> "ticket" [];
+"ticket" -> "list" [];
+"list" -> "view" [];
+"view" -> "denied" [xlabel="No"];
+"denied" -> "end" [];
+"view" -> "assign" [xlabel="Yes"];
+"assign" -> "aok" [];
+"aok" -> "aerr" [xlabel="No"];
+"aerr" -> "assign" [style="dashed", constraint="false"];
+"aok" -> "update" [xlabel="Yes"];
+"update" -> "hist2" [];
+"hist2" -> "queue" [];
+"queue" -> "end" [];
+
+"note" [label=<<B>Reassignment</B><BR/><FONT POINT-SIZE="9">allowed while PENDING, ASSIGNED,</FONT><BR/><FONT POINT-SIZE="9">IN_PROGRESS or ON_HOLD</FONT>>, fillcolor="#F3F4F6", color="#9CA3AF", shape=note, style="filled"];
+"list" -> "note" [style="dotted", arrowhead="none"];
+      }

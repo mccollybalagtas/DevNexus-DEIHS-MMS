@@ -1,0 +1,38 @@
+
+      digraph flow {
+        graph [rankdir=TB, splines=spline, nodesep=0.9, ranksep=0.7,
+               pad=0.15, bgcolor="transparent", fontname="Liberation Sans",
+               newrank=true];
+        node  [fontname="Liberation Sans", fontsize=11, margin="0.16,0.09",
+               penwidth=1.35, style="rounded,filled", fillcolor="#EAF1FB",
+               color="#1F4E79", fontcolor="#111827"];
+        edge  [fontname="Liberation Sans", fontsize=9.5, color="#374151",
+               fontcolor="#111827", arrowsize=0.75, penwidth=1.25];
+
+        "start" [label=<<B>DATA ENTRY POINTS</B><BR/><FONT POINT-SIZE="9">Login · Request form · Asset form</FONT><BR/><FONT POINT-SIZE="9">Schedule form · Parts form · Admin console</FONT>>, fillcolor="#DCFCE7", color="#166534", shape=box, style="rounded,filled", peripheries=1];
+"identity" [label=<<B>IDENTITY &amp; ACCESS</B><BR/><FONT POINT-SIZE="9">roles · users · account_requests</FONT><BR/><FONT POINT-SIZE="9">app_settings</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"assets" [label=<<B>ASSETS &amp; CATEGORIES</B><BR/><FONT POINT-SIZE="9">maintenance_categories · facilities</FONT><BR/><FONT POINT-SIZE="9">equipment</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"planning" [label=<<B>PLANNING &amp; SLA</B><BR/><FONT POINT-SIZE="9">maintenance_schedules · sla_policies</FONT><BR/><FONT POINT-SIZE="9">checklist_templates</FONT><BR/><FONT POINT-SIZE="9">checklist_template_items</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"work" [label=<<B>MAINTENANCE WORK</B><BR/><FONT POINT-SIZE="9">maintenance_requests · request_status_history</FONT><BR/><FONT POINT-SIZE="9">maintenance_records · attachments</FONT><BR/><FONT POINT-SIZE="9">request_comments · request_checklists</FONT><BR/><FONT POINT-SIZE="9">request_checklist_items</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"inventory" [label=<<B>INVENTORY</B><BR/><FONT POINT-SIZE="9">parts · request_parts</FONT><BR/><FONT POINT-SIZE="9">part_receivings</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"gov" [label=<<B>GOVERNANCE</B><BR/><FONT POINT-SIZE="9">audit_logs · notifications</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"view" [label=<<B>REPORTING VIEW</B><BR/><FONT POINT-SIZE="9">vw_request_overview</FONT><BR/><FONT POINT-SIZE="9">joins request + requester + assignee</FONT><BR/><FONT POINT-SIZE="9">+ facility + equipment</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+
+"start" -> "identity" [label="sign-in"];
+"start" -> "assets" [label="asset records"];
+"start" -> "planning" [label="PM plans"];
+"identity" -> "work" [label="requester / assignee"];
+"assets" -> "work" [label="facility / equipment"];
+"assets" -> "planning" [label="asset to maintain"];
+"planning" -> "work" [label="generates work order"];
+"work" -> "inventory" [label="parts consumed"];
+"work" -> "gov" [label="audit / notify"];
+"identity" -> "gov" [label="actor identity"];
+"work" -> "view" [label="read model"];
+"inventory" -> "view" [label="cost roll-up"];
+
+"note" [label=<<B>Runtime schema</B><BR/><FONT POINT-SIZE="9">23 tables + 1 view · InnoDB · utf8mb4</FONT><BR/><FONT POINT-SIZE="9">14 base tables (SQL install) + 9 upgrade tables (SchemaUpgrade)</FONT><BR/><FONT POINT-SIZE="9">All writes are recorded in audit_logs.</FONT>>, fillcolor="#F3F4F6", color="#9CA3AF", shape=note, style="filled"];
+
+{rank=same; identity; assets; planning;}
+{rank=same; inventory; gov;}
+      }

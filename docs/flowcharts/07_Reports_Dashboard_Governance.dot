@@ -1,0 +1,73 @@
+
+      digraph flow {
+        graph [rankdir=TB, splines=ortho, nodesep=0.32, ranksep=0.34,
+               pad=0.15, bgcolor="transparent", fontname="Liberation Sans",
+               newrank=true];
+        node  [fontname="Liberation Sans", fontsize=10, margin="0.16,0.09",
+               penwidth=1.35, style="rounded,filled", fillcolor="#EAF1FB",
+               color="#1F4E79", fontcolor="#111827"];
+        edge  [fontname="Liberation Sans", fontsize=9.5, color="#374151",
+               fontcolor="#111827", arrowsize=0.75, penwidth=1.25];
+
+        "start" [label=<<B>START</B>>, fillcolor="#DCFCE7", color="#166534", shape=box, style="rounded,filled", peripheries=1];
+"dash" [label=<<B>Load Dashboard</B><BR/><FONT POINT-SIZE="9">role-scoped scope</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"kpi" [label=<<B>Run KPI Queries</B><BR/><FONT POINT-SIZE="9">status counts · new today</FONT><BR/><FONT POINT-SIZE="9">due this week · low stock</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"render" [label=<<B>Render Cards + Charts</B><BR/><FONT POINT-SIZE="9">JavaFX dashboard</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled"];
+"fork" [shape=rect, style=filled, fillcolor="#111827", color="#111827", label="", width=9.0, height=0.10, fixedsize=false];
+"rep" [label=<<B>Reports Module: Filters</B><BR/><FONT POINT-SIZE="9">ADMIN / MAINT_HEAD · date range</FONT><BR/><FONT POINT-SIZE="9">category · facility · status</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled"];
+"tables" [label=<<B>Generate Report Tables</B><BR/><FONT POINT-SIZE="9">ReportDao aggregation</FONT><BR/><FONT POINT-SIZE="9">by category · status · personnel</FONT>>, fillcolor="#E0F2FE", color="#0369A1", shape=box, style="filled", peripheries=2];
+"exp" [label=<<B>Export?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.30", height="0.95"];
+"csv" [label=<<B>Write CSV / PDF</B><BR/><FONT POINT-SIZE="9">reports folder</FONT>>, fillcolor="#FEF9C3", color="#A16207", shape=document, style="filled"];
+"alog" [label=<<B>Audit Log Module: Filter</B><BR/><FONT POINT-SIZE="9">ADMIN only · user · action · date</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled"];
+"aentries" [label=<<B>View Audit Entries</B><BR/><FONT POINT-SIZE="9">immutable trail</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"aexp" [label=<<B>Export?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.30", height="0.95"];
+"afile" [label=<<B>Write CSV</B><BR/><FONT POINT-SIZE="9">audit export</FONT>>, fillcolor="#FEF9C3", color="#A16207", shape=document, style="filled"];
+"inbox" [label=<<B>Notification Inbox</B><BR/><FONT POINT-SIZE="9">unread badge · notifications table</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"mark" [label=<<B>Mark Read / All Read</B><BR/><FONT POINT-SIZE="9">update is_read</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"smtp" [label=<<B>SMTP configured?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.40", height="0.95"];
+"email" [label=<<B>Send Email Async</B><BR/><FONT POINT-SIZE="9">best-effort delivery</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"inapp" [label=<<B>In-App Only</B><BR/><FONT POINT-SIZE="9">queued in inbox</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"sla" [label=<<B>SLA Scheduler</B><BR/><FONT POINT-SIZE="9">every 5 minutes</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"check" [label=<<B>Check Active vs target_hours</B><BR/><FONT POINT-SIZE="9">sla_policies</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"breach" [label=<<B>Breached?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.30", height="0.95"];
+"esc" [label=<<B>Bump Priority + Notify</B><BR/><FONT POINT-SIZE="9">escalation event</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"wait" [label=<<B>Continue Monitoring</B><BR/><FONT POINT-SIZE="9">no action</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"join" [shape=rect, style=filled, fillcolor="#111827", color="#111827", label="", width=9.0, height=0.10, fixedsize=false];
+"audit" [label=<<B>Audit Log</B><BR/><FONT POINT-SIZE="9">report + admin actions</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"end" [label=<<B>END</B>>, fillcolor="#FEE2E2", color="#991B1B", shape=box, style="rounded,filled", peripheries=1];
+
+"start" -> "dash" [];
+"dash" -> "kpi" [];
+"kpi" -> "render" [];
+"render" -> "fork" [];
+"fork" -> "rep" [];
+"fork" -> "alog" [];
+"fork" -> "inbox" [];
+"fork" -> "sla" [];
+"rep" -> "tables" [];
+"tables" -> "exp" [];
+"exp" -> "csv" [xlabel="Yes"];
+"csv" -> "audit" [];
+"exp" -> "audit" [xlabel="No"];
+"alog" -> "aentries" [];
+"aentries" -> "aexp" [];
+"aexp" -> "afile" [xlabel="Yes"];
+"afile" -> "audit" [];
+"aexp" -> "audit" [xlabel="No"];
+"inbox" -> "mark" [];
+"mark" -> "smtp" [];
+"smtp" -> "email" [xlabel="Yes"];
+"email" -> "join" [];
+"smtp" -> "inapp" [xlabel="No"];
+"inapp" -> "join" [];
+"sla" -> "check" [];
+"check" -> "breach" [];
+"breach" -> "esc" [xlabel="Yes"];
+"esc" -> "join" [];
+"breach" -> "wait" [xlabel="No"];
+"wait" -> "join" [];
+"audit" -> "end" [];
+"join" -> "audit" [];
+
+{rank=same; rep; alog; inbox; sla;}
+      }

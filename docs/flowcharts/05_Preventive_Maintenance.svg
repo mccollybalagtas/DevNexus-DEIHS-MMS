@@ -1,0 +1,352 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="11.6950in" height="16.5400in" viewBox="0 0 2339 3308"><rect x="0" y="0" width="2339" height="3308" fill="#FFFFFF"/><rect x="30" y="30" width="2279" height="3248" fill="none" stroke="#1F3864" stroke-width="4"/><rect x="42" y="42" width="2255" height="3224" fill="none" stroke="#1F3864" stroke-width="1.2"/><rect x="54" y="54" width="2231" height="104" fill="#1F3864"/><text x="76" y="92" font-family="Liberation Sans" font-size="27" font-weight="bold" font-style="normal" fill="#FFFFFF" text-anchor="start">DEIHS MAINTENANCE MANAGEMENT SYSTEM</text><text x="76" y="124" font-family="Liberation Sans" font-size="18" font-weight="normal" font-style="normal" fill="#D9E2F3" text-anchor="start">Formal System Flowchart  •  Preventive Maintenance &amp; Work Orders</text><text x="2263" y="92" font-family="Liberation Sans" font-size="24" font-weight="bold" font-style="normal" fill="#FFFFFF" text-anchor="end">SHEET 06 / 11</text><text x="2263" y="124" font-family="Liberation Sans" font-size="14" font-weight="normal" font-style="normal" fill="#D9E2F3" text-anchor="end">Dasmariñas East Integrated High School</text><rect x="54" y="3022" width="1180" height="232" fill="#F8FAFC" stroke="#1F3864" stroke-width="2"/><rect x="54" y="3022" width="1180" height="34" fill="#1F3864"/><text x="68" y="3045" font-family="Liberation Sans" font-size="14" font-weight="bold" font-style="normal" fill="#FFFFFF" text-anchor="start">LEGEND — STANDARD FLOWCHART SYMBOLS</text><rect x="68.0" y="3068.0" width="45.88" height="23.56" rx="11.78" fill="#DCFCE7" stroke="#166534" stroke-width="0.992"/><text x="126.0" y="3093.0" font-family="Liberation Sans" font-size="11.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">Terminator (Start / End)</text><rect x="355.5" y="3068.0" width="45.88" height="23.56" fill="#EAF1FB" stroke="#1F4E79" stroke-width="0.992"/><text x="413.5" y="3093.0" font-family="Liberation Sans" font-size="11.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">Process / Action</text><polygon points="665.94,3068.0 688.88,3079.78 665.94,3091.56 643.0,3079.78" fill="#FFF2CC" stroke="#B7791F" stroke-width="0.992"/><text x="701.0" y="3093.0" font-family="Liberation Sans" font-size="11.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">Decision (Yes / No)</text><polygon points="939.18,3068.0 976.38,3068.0 967.7,3091.56 930.5,3091.56" fill="#EDE7F6" stroke="#6B46C1" stroke-width="0.992"/><text x="988.5" y="3093.0" font-family="Liberation Sans" font-size="11.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">Input / Output (I/O)</text><path d="M 68.0 3166.96 A 22.94 4.96 0 0 0 113.88 3166.96 L 113.88 3180.6 A 22.94 4.96 0 0 0 68.0 3180.6 Z" fill="#E5E7EB" stroke="#374151" stroke-width="0.992"/><path d="M 68.0 3166.96 A 22.94 4.96 0 0 1 113.88 3166.96" fill="none" stroke="#374151" stroke-width="0.992"/><text x="126.0" y="3187.0" font-family="Liberation Sans" font-size="11.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">Database / Data Store</text><path d="M 355.5 3162.0 L 401.38 3162.0 L 401.38 3179.36 Q 389.91 3188.04 378.44 3181.84 Q 366.97 3175.64 355.5 3183.08 Z" fill="#FEF9C3" stroke="#A16207" stroke-width="0.992"/><text x="413.5" y="3187.0" font-family="Liberation Sans" font-size="11.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">Document / Report</text><circle cx="665.94" cy="3173.78" r="10.54" fill="#FFFFFF" stroke="#374151" stroke-width="0.992"/><text x="665.94" y="3176.88" font-family="Liberation Sans" font-size="8.06" font-weight="bold" font-style="normal" fill="#111827" text-anchor="middle">A</text><text x="701.0" y="3187.0" font-family="Liberation Sans" font-size="11.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">On-page Connector</text><polygon points="930.5,3162.0 976.38,3162.0 976.38,3176.6072 953.44,3185.56 930.5,3176.6072" fill="#FCE7F3" stroke="#9D174D" stroke-width="0.992"/><text x="988.5" y="3187.0" font-family="Liberation Sans" font-size="11.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">Off-page Connector</text><rect x="1285" y="3022" width="1000" height="232" fill="#FFFFFF" stroke="#1F3864" stroke-width="2.5"/><line x1="1285" y1="3077.68" x2="2285" y2="3077.68" stroke="#1F3864" stroke-width="1"/><line x1="1285" y1="3133.3599999999997" x2="2285" y2="3133.3599999999997" stroke="#1F3864" stroke-width="1"/><line x1="1285" y1="3189.0399999999995" x2="2285" y2="3189.0399999999995" stroke="#1F3864" stroke-width="1"/><line x1="1285" y1="3253.9999999999995" x2="2285" y2="3253.9999999999995" stroke="#1F3864" stroke-width="1"/><line x1="1465.0" y1="3022" x2="1465.0" y2="3254" stroke="#1F3864" stroke-width="1"/><line x1="1905.0" y1="3022" x2="1905.0" y2="3254" stroke="#1F3864" stroke-width="1"/><line x1="2065.0" y1="3189.04" x2="2065.0" y2="3254" stroke="#1F3864" stroke-width="1"/><line x1="2175.0" y1="3189.04" x2="2175.0" y2="3254" stroke="#1F3864" stroke-width="1"/><line x1="1905.0" y1="3133.36" x2="2285" y2="3133.36" stroke="#1F3864" stroke-width="1"/><text x="1293" y="3037" font-family="Liberation Sans" font-size="10.5" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">PROJECT</text><text x="1293" y="3056" font-family="Liberation Sans" font-size="13.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">DEIHS Maintenance Management System</text><text x="1913.0" y="3037" font-family="Liberation Sans" font-size="10.5" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">SHEET</text><text x="1913.0" y="3056" font-family="Liberation Sans" font-size="15" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">06 of 11</text><text x="1293" y="3092.68" font-family="Liberation Sans" font-size="10.5" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">SHEET TITLE</text><text x="1293" y="3111.68" font-family="Liberation Sans" font-size="14.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">Preventive Maintenance &amp; Work Orders</text><text x="1913.0" y="3092.68" font-family="Liberation Sans" font-size="10.5" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">DRAWING NO.</text><text x="1913.0" y="3111.68" font-family="Liberation Sans" font-size="13.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">DEIHS-MMS-FC-06</text><text x="1293" y="3148.3599999999997" font-family="Liberation Sans" font-size="10.5" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">DRAWN BY</text><text x="1293" y="3167.3599999999997" font-family="Liberation Sans" font-size="12.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">Balagtas Mc. Colly T. (Lead Developer)</text><text x="1913.0" y="3148.3599999999997" font-family="Liberation Sans" font-size="10.5" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">CHECKED BY</text><text x="1913.0" y="3167.3599999999997" font-family="Liberation Sans" font-size="12.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">________________________</text><text x="1293" y="3204.0399999999995" font-family="Liberation Sans" font-size="10" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">SCALE</text><text x="1293" y="3223.0399999999995" font-family="Liberation Sans" font-size="12.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">NTS</text><text x="1473.0" y="3204.0399999999995" font-family="Liberation Sans" font-size="10" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">REVISION</text><text x="1473.0" y="3223.0399999999995" font-family="Liberation Sans" font-size="12.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">1.0</text><text x="1593.0" y="3204.0399999999995" font-family="Liberation Sans" font-size="10" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">DATE</text><text x="1593.0" y="3223.0399999999995" font-family="Liberation Sans" font-size="12.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">December 2026</text><text x="1913.0" y="3204.0399999999995" font-family="Liberation Sans" font-size="10" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">APPROVED BY</text><text x="1913.0" y="3223.0399999999995" font-family="Liberation Sans" font-size="12.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">________________________</text><text x="2073.0" y="3204.0399999999995" font-family="Liberation Sans" font-size="10" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">SHEET</text><text x="2073.0" y="3223.0399999999995" font-family="Liberation Sans" font-size="12.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">06/11</text><text x="2183.0" y="3204.0399999999995" font-family="Liberation Sans" font-size="10" font-weight="bold" font-style="normal" fill="#4B5563" text-anchor="start">REV</text><text x="2183.0" y="3223.0399999999995" font-family="Liberation Sans" font-size="12.5" font-weight="normal" font-style="normal" fill="#111827" text-anchor="start">1.0</text><text x="54" y="3268" font-family="Liberation Sans" font-size="10.5" font-weight="normal" font-style="normal" fill="#4B5563" text-anchor="start">DEIHS-MMS-FC  •  Revision 1.0  •  December 2026  •  Prepared for system defense</text><text x="2285" y="3268" font-family="Liberation Sans" font-size="10.5" font-weight="normal" font-style="normal" fill="#4B5563" text-anchor="end">Print at A3 (297 × 420 mm) • Do not scale below 100%</text><g transform="translate(54.000,324.193) scale(2.484410)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 1008.34)">
+<title>flow</title>
+
+<g id="node1" class="node">
+<title>start</title>
+<path fill="#dcfce7" stroke="#166534" stroke-width="1.35" d="M147.16,-997.54C147.16,-997.54 115.12,-997.54 115.12,-997.54 109.12,-997.54 103.12,-991.54 103.12,-985.54 103.12,-985.54 103.12,-973.54 103.12,-973.54 103.12,-967.54 109.12,-961.54 115.12,-961.54 115.12,-961.54 147.16,-961.54 147.16,-961.54 153.16,-961.54 159.16,-967.54 159.16,-973.54 159.16,-973.54 159.16,-985.54 159.16,-985.54 159.16,-991.54 153.16,-997.54 147.16,-997.54"/>
+<text xml:space="preserve" text-anchor="start" x="114.64" y="-977.04" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">START</text>
+</g>
+
+<g id="node2" class="node">
+<title>role</title>
+<polygon fill="#fff2cc" stroke="#b7791f" stroke-width="1.35" points="131.14,-932.54 23.14,-898.34 131.14,-864.13 239.14,-898.34 131.14,-932.54"/>
+<text xml:space="preserve" text-anchor="start" x="70.02" y="-895.84" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">ADMIN or MAINT_HEAD?</text>
+</g>
+
+<g id="edge1" class="edge">
+<title>start&#45;&gt;role</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M131.14,-961.11C131.14,-961.11 131.14,-942.38 131.14,-942.38"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="133.77,-942.38 131.15,-934.88 128.52,-942.38 133.77,-942.38"/>
+</g>
+
+<g id="node3" class="node">
+<title>view</title>
+<path fill="#eaf1fb" stroke="#1f4e79" stroke-width="1.35" d="M88.29,-753.93C88.29,-753.93 12,-753.93 12,-753.93 6,-753.93 0,-747.93 0,-741.93 0,-741.93 0,-729.93 0,-729.93 0,-723.93 6,-717.93 12,-717.93 12,-717.93 88.29,-717.93 88.29,-717.93 94.29,-717.93 100.29,-723.93 100.29,-729.93 100.29,-729.93 100.29,-741.93 100.29,-741.93 100.29,-747.93 94.29,-753.93 88.29,-753.93"/>
+<text xml:space="preserve" text-anchor="start" x="13.02" y="-736.93" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">View Schedules</text>
+<text xml:space="preserve" text-anchor="start" x="11.52" y="-727.88" font-family="Liberation Sans" font-size="9.00" fill="#111827">read&#45;only calendar</text>
+</g>
+
+<g id="edge2" class="edge">
+<title>role&#45;&gt;view</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M61.72,-885.59C61.72,-885.59 61.72,-763.85 61.72,-763.85"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="64.34,-763.85 61.72,-756.35 59.09,-763.85 64.34,-763.85"/>
+<text xml:space="preserve" text-anchor="middle" x="55.72" y="-826.94" font-family="Liberation Sans" font-size="9.50" fill="#111827">No</text>
+</g>
+
+<g id="node4" class="node">
+<title>list</title>
+<path fill="#eaf1fb" stroke="#1f4e79" stroke-width="1.35" d="M255.91,-835.13C255.91,-835.13 144.38,-835.13 144.38,-835.13 138.38,-835.13 132.38,-829.13 132.38,-823.13 132.38,-823.13 132.38,-811.13 132.38,-811.13 132.38,-805.13 138.38,-799.13 144.38,-799.13 144.38,-799.13 255.91,-799.13 255.91,-799.13 261.91,-799.13 267.91,-805.13 267.91,-811.13 267.91,-811.13 267.91,-823.13 267.91,-823.13 267.91,-829.13 261.91,-835.13 255.91,-835.13"/>
+<text xml:space="preserve" text-anchor="start" x="165.64" y="-818.13" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Schedules List</text>
+<text xml:space="preserve" text-anchor="start" x="143.89" y="-809.09" font-family="Liberation Sans" font-size="9.00" fill="#111827">active · due date · assignee</text>
+</g>
+
+<g id="edge4" class="edge">
+<title>role&#45;&gt;list</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M185.76,-881.11C185.76,-881.11 185.76,-845.14 185.76,-845.14"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="188.39,-845.14 185.76,-837.64 183.14,-845.14 188.39,-845.14"/>
+<text xml:space="preserve" text-anchor="middle" x="178.26" y="-854.1" font-family="Liberation Sans" font-size="9.50" fill="#111827">Yes</text>
+</g>
+
+<g id="node22" class="node">
+<title>end</title>
+<path fill="#fee2e2" stroke="#991b1b" stroke-width="1.35" d="M186.14,-36C186.14,-36 156.14,-36 156.14,-36 150.14,-36 144.14,-30 144.14,-24 144.14,-24 144.14,-12 144.14,-12 144.14,-6 150.14,0 156.14,0 156.14,0 186.14,0 186.14,0 192.14,0 198.14,-6 198.14,-12 198.14,-12 198.14,-24 198.14,-24 198.14,-30 192.14,-36 186.14,-36"/>
+<text xml:space="preserve" text-anchor="start" x="160.27" y="-15.5" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">END</text>
+</g>
+
+<g id="edge3" class="edge">
+<title>view&#45;&gt;end</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M12.17,-717.47C12.17,-605.09 12.17,-18 12.17,-18 12.17,-18 134.42,-18 134.42,-18"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="134.42,-20.63 141.92,-18 134.42,-15.38 134.42,-20.63"/>
+</g>
+
+<g id="node5" class="node">
+<title>act</title>
+<polygon fill="#fff2cc" stroke="#b7791f" stroke-width="1.35" points="281.14,-770.13 198.34,-735.93 281.14,-701.73 363.94,-735.93 281.14,-770.13"/>
+<text xml:space="preserve" text-anchor="start" x="246.64" y="-733.43" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Choose Action</text>
+</g>
+
+<g id="edge5" class="edge">
+<title>list&#45;&gt;act</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M233.13,-798.71C233.13,-798.71 233.13,-760.42 233.13,-760.42"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="235.76,-760.42 233.13,-752.92 230.51,-760.42 235.76,-760.42"/>
+</g>
+
+<g id="node6" class="node">
+<title>form</title>
+<polygon fill="#ede7f6" stroke="#6b46c1" stroke-width="1.35" points="712.89,-672.73 523.99,-672.74 475.4,-590.82 664.3,-590.82 712.89,-672.73"/>
+<text xml:space="preserve" text-anchor="start" x="558.52" y="-637.27" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Schedule Form</text>
+<text xml:space="preserve" text-anchor="start" x="548.39" y="-628.23" font-family="Liberation Sans" font-size="9.00" fill="#111827">title · asset · frequency</text>
+<text xml:space="preserve" text-anchor="start" x="554.02" y="-619.23" font-family="Liberation Sans" font-size="9.00" fill="#111827">next due · assignee</text>
+</g>
+
+<g id="edge6" class="edge">
+<title>act&#45;&gt;form</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M351.75,-730.21C351.75,-713.02 351.75,-663 351.75,-663 351.75,-663 508.06,-663 508.06,-663"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="508.06,-665.63 515.56,-663 508.06,-660.38 508.06,-665.63"/>
+<text xml:space="preserve" text-anchor="middle" x="382.05" y="-665.23" font-family="Liberation Sans" font-size="9.50" fill="#111827">Create</text>
+</g>
+
+<g id="node10" class="node">
+<title>find</title>
+<polygon fill="#e0f2fe" stroke="#0369a1" stroke-width="1.35" points="204.54,-649.77 57.75,-649.77 57.75,-613.77 204.54,-613.77 204.54,-649.77"/>
+<polygon fill="none" stroke="#0369a1" stroke-width="1.35" points="208.54,-653.77 53.75,-653.77 53.75,-609.77 208.54,-609.77 208.54,-653.77"/>
+<text xml:space="preserve" text-anchor="start" x="83.89" y="-632.77" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Find Due Schedules</text>
+<text xml:space="preserve" text-anchor="start" x="69.27" y="-623.73" font-family="Liberation Sans" font-size="9.00" fill="#111827">active AND next_due &lt;= today</text>
+</g>
+
+<g id="edge12" class="edge">
+<title>act&#45;&gt;find</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M203.44,-733.36C203.44,-733.36 203.44,-663.78 203.44,-663.78"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="206.07,-663.78 203.44,-656.28 200.82,-663.78 206.07,-663.78"/>
+<text xml:space="preserve" text-anchor="middle" x="173.44" y="-689.55" font-family="Liberation Sans" font-size="9.50" fill="#111827">Generate Due</text>
+</g>
+
+<g id="node19" class="node">
+<title>mark</title>
+<path fill="#eaf1fb" stroke="#1f4e79" stroke-width="1.35" d="M336.54,-545.62C336.54,-545.62 231.75,-545.62 231.75,-545.62 225.75,-545.62 219.75,-539.62 219.75,-533.62 219.75,-533.62 219.75,-521.62 219.75,-521.62 219.75,-515.62 225.75,-509.62 231.75,-509.62 231.75,-509.62 336.54,-509.62 336.54,-509.62 342.54,-509.62 348.54,-515.62 348.54,-521.62 348.54,-521.62 348.54,-533.62 348.54,-533.62 348.54,-539.62 342.54,-545.62 336.54,-545.62"/>
+<text xml:space="preserve" text-anchor="start" x="236.52" y="-528.62" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Mark Done Manually</text>
+<text xml:space="preserve" text-anchor="start" x="231.27" y="-519.57" font-family="Liberation Sans" font-size="9.00" fill="#111827">advance next_due + audit</text>
+</g>
+
+<g id="edge24" class="edge">
+<title>act&#45;&gt;mark</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M273.56,-704.3C273.56,-704.3 273.56,-555.58 273.56,-555.58"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="276.19,-555.58 273.56,-548.08 270.94,-555.58 276.19,-555.58"/>
+<text xml:space="preserve" text-anchor="middle" x="250.31" y="-632.16" font-family="Liberation Sans" font-size="9.50" fill="#111827">Mark Done</text>
+</g>
+
+<g id="node20" class="node">
+<title>toggle</title>
+<path fill="#eaf1fb" stroke="#1f4e79" stroke-width="1.35" d="M432.91,-649.77C432.91,-649.77 339.38,-649.77 339.38,-649.77 333.38,-649.77 327.38,-643.77 327.38,-637.77 327.38,-637.77 327.38,-625.77 327.38,-625.77 327.38,-619.77 333.38,-613.77 339.38,-613.77 339.38,-613.77 432.91,-613.77 432.91,-613.77 438.91,-613.77 444.91,-619.77 444.91,-625.77 444.91,-625.77 444.91,-637.77 444.91,-637.77 444.91,-643.77 438.91,-649.77 432.91,-649.77"/>
+<text xml:space="preserve" text-anchor="start" x="338.89" y="-632.77" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Activate / Deactivate</text>
+<text xml:space="preserve" text-anchor="start" x="353.14" y="-623.73" font-family="Liberation Sans" font-size="9.00" fill="#111827">is_active + audit</text>
+</g>
+
+<g id="edge26" class="edge">
+<title>act&#45;&gt;toggle</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M339.56,-725.18C339.56,-725.18 339.56,-659.72 339.56,-659.72"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="342.19,-659.72 339.57,-652.22 336.94,-659.72 342.19,-659.72"/>
+<text xml:space="preserve" text-anchor="middle" x="322.69" y="-683.43" font-family="Liberation Sans" font-size="9.50" fill="#111827">Activate</text>
+</g>
+
+<g id="node7" class="node">
+<title>val</title>
+<polygon fill="#fff2cc" stroke="#b7791f" stroke-width="1.35" points="793.14,-561.82 710.35,-527.62 793.14,-493.42 875.94,-527.62 793.14,-561.82"/>
+<text xml:space="preserve" text-anchor="start" x="756.02" y="-525.12" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Valid schedule?</text>
+</g>
+
+<g id="edge7" class="edge">
+<title>form&#45;&gt;val</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M701.76,-631.72C701.76,-629.39 701.76,-555 701.76,-555 701.76,-555 765.7,-555 765.7,-555"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="765.7,-557.63 773.2,-555 765.7,-552.38 765.7,-557.63"/>
+</g>
+
+<g id="node23" class="node">
+<title>note</title>
+<polygon fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.35" points="673.91,-548.1 502.38,-548.1 502.38,-507.13 679.91,-507.13 679.91,-542.1 673.91,-548.1"/>
+<polyline fill="none" stroke="#9ca3af" stroke-width="1.35" points="673.91,-548.1 673.91,-542.1"/>
+<polyline fill="none" stroke="#9ca3af" stroke-width="1.35" points="679.91,-542.1 673.91,-542.1"/>
+<text xml:space="preserve" text-anchor="start" x="550.27" y="-533.12" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Frequency values</text>
+<text xml:space="preserve" text-anchor="start" x="513.89" y="-524.07" font-family="Liberation Sans" font-size="9.00" fill="#111827">WEEKLY · MONTHLY · QUARTERLY ·</text>
+<text xml:space="preserve" text-anchor="start" x="539.39" y="-515.07" font-family="Liberation Sans" font-size="9.00" fill="#111827">SEMIANNUAL · ANNUAL</text>
+</g>
+
+<g id="edge29" class="edge">
+<title>form&#45;&gt;note</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" stroke-dasharray="1,5" d="M591.14,-590.31C591.14,-576.01 591.14,-560.6 591.14,-548.64"/>
+</g>
+
+<g id="node8" class="node">
+<title>err</title>
+<path fill="#eaf1fb" stroke="#1f4e79" stroke-width="1.35" d="M821.91,-463.41C821.91,-463.41 764.38,-463.41 764.38,-463.41 758.38,-463.41 752.38,-457.41 752.38,-451.41 752.38,-451.41 752.38,-439.41 752.38,-439.41 752.38,-433.41 758.38,-427.41 764.38,-427.41 764.38,-427.41 821.91,-427.41 821.91,-427.41 827.91,-427.41 833.91,-433.41 833.91,-439.41 833.91,-439.41 833.91,-451.41 833.91,-451.41 833.91,-457.41 827.91,-463.41 821.91,-463.41"/>
+<text xml:space="preserve" text-anchor="start" x="763.89" y="-442.91" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Show Errors</text>
+</g>
+
+<g id="edge8" class="edge">
+<title>val&#45;&gt;err</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M793.14,-492.75C793.14,-492.75 793.14,-473.13 793.14,-473.13"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="795.77,-473.13 793.15,-465.63 790.52,-473.13 795.77,-473.13"/>
+<text xml:space="preserve" text-anchor="middle" x="787.14" y="-473.92" font-family="Liberation Sans" font-size="9.50" fill="#111827">No</text>
+</g>
+
+<g id="node9" class="node">
+<title>save</title>
+<path fill="#e5e7eb" stroke="#374151" stroke-width="1.35" d="M684.6,-460.96C684.6,-462.87 652.12,-464.41 612.14,-464.41 572.17,-464.41 539.69,-462.87 539.69,-460.96 539.69,-460.96 539.69,-429.86 539.69,-429.86 539.69,-427.96 572.17,-426.41 612.14,-426.41 652.12,-426.41 684.6,-427.96 684.6,-429.86 684.6,-429.86 684.6,-460.96 684.6,-460.96"/>
+<path fill="none" stroke="#374151" stroke-width="1.35" d="M684.6,-460.96C684.6,-459.05 652.12,-457.5 612.14,-457.5 572.17,-457.5 539.69,-459.05 539.69,-460.96"/>
+<text xml:space="preserve" text-anchor="start" x="577.64" y="-446.41" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Save Schedule</text>
+<text xml:space="preserve" text-anchor="start" x="546.89" y="-437.36" font-family="Liberation Sans" font-size="9.00" fill="#111827">maintenance_schedules + audit</text>
+</g>
+
+<g id="edge10" class="edge">
+<title>val&#45;&gt;save</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M731.36,-518.47C731.36,-495.82 731.36,-439 731.36,-439 731.36,-439 694.66,-439 694.66,-439"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="694.66,-436.38 687.16,-439 694.66,-441.63 694.66,-436.38"/>
+<text xml:space="preserve" text-anchor="middle" x="723.86" y="-462.61" font-family="Liberation Sans" font-size="9.50" fill="#111827">Yes</text>
+</g>
+
+<g id="edge9" class="edge">
+<title>err&#45;&gt;form</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" stroke-dasharray="5,2" d="M751.91,-451C724.37,-451 693.18,-451 693.18,-451 693.18,-451 693.18,-622.25 693.18,-622.25"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="690.55,-622.25 693.18,-629.75 695.8,-622.25 690.55,-622.25"/>
+</g>
+
+<g id="node21" class="node">
+<title>audit</title>
+<path fill="#e5e7eb" stroke="#374151" stroke-width="1.35" d="M455.59,-393.95C455.59,-395.86 441.95,-397.41 425.14,-397.41 408.34,-397.41 394.69,-395.86 394.69,-393.95 394.69,-393.95 394.69,-362.86 394.69,-362.86 394.69,-360.95 408.34,-359.4 425.14,-359.4 441.95,-359.4 455.59,-360.95 455.59,-362.86 455.59,-362.86 455.59,-393.95 455.59,-393.95"/>
+<path fill="none" stroke="#374151" stroke-width="1.35" d="M455.59,-393.95C455.59,-392.05 441.95,-390.5 425.14,-390.5 408.34,-390.5 394.69,-392.05 394.69,-393.95"/>
+<text xml:space="preserve" text-anchor="start" x="401.89" y="-379.41" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Audit Log</text>
+<text xml:space="preserve" text-anchor="start" x="407.14" y="-370.36" font-family="Liberation Sans" font-size="9.00" fill="#111827">all writes</text>
+</g>
+
+<g id="edge11" class="edge">
+<title>save&#45;&gt;audit</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M539.25,-439C496.28,-439 450.25,-439 450.25,-439 450.25,-439 450.25,-406.31 450.25,-406.31"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="452.88,-406.31 450.26,-398.81 447.63,-406.31 452.88,-406.31"/>
+</g>
+
+<g id="node11" class="node">
+<title>any</title>
+<polygon fill="#fff2cc" stroke="#b7791f" stroke-width="1.35" points="107.14,-561.82 24.35,-527.62 107.14,-493.42 189.94,-527.62 107.14,-561.82"/>
+<text xml:space="preserve" text-anchor="start" x="84.64" y="-525.12" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Any due?</text>
+</g>
+
+<g id="edge13" class="edge">
+<title>find&#45;&gt;any</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M121.85,-609.17C121.85,-609.17 121.85,-565.53 121.85,-565.53"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="124.47,-565.53 121.85,-558.03 119.22,-565.53 124.47,-565.53"/>
+</g>
+
+<g id="node12" class="node">
+<title>none</title>
+<path fill="#eaf1fb" stroke="#1f4e79" stroke-width="1.35" d="M275.41,-329.4C275.41,-329.4 196.88,-329.4 196.88,-329.4 190.88,-329.4 184.88,-323.4 184.88,-317.4 184.88,-317.4 184.88,-305.4 184.88,-305.4 184.88,-299.4 190.88,-293.4 196.88,-293.4 196.88,-293.4 275.41,-293.4 275.41,-293.4 281.41,-293.4 287.41,-299.4 287.41,-305.4 287.41,-305.4 287.41,-317.4 287.41,-317.4 287.41,-323.4 281.41,-329.4 275.41,-329.4"/>
+<text xml:space="preserve" text-anchor="start" x="198.64" y="-312.4" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">No Work Orders</text>
+<text xml:space="preserve" text-anchor="start" x="196.39" y="-303.35" font-family="Liberation Sans" font-size="9.00" fill="#111827">nothing to generate</text>
+</g>
+
+<g id="edge14" class="edge">
+<title>any&#45;&gt;none</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M124.47,-500C151.15,-500 199.24,-500 199.24,-500 199.24,-500 199.24,-339.22 199.24,-339.22"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="201.87,-339.22 199.24,-331.72 196.62,-339.22 201.87,-339.22"/>
+<text xml:space="preserve" text-anchor="middle" x="193.24" y="-459.22" font-family="Liberation Sans" font-size="9.50" fill="#111827">No</text>
+</g>
+
+<g id="node13" class="node">
+<title>loop</title>
+<path fill="#eaf1fb" stroke="#1f4e79" stroke-width="1.35" d="M159.79,-463.41C159.79,-463.41 50.5,-463.41 50.5,-463.41 44.5,-463.41 38.5,-457.41 38.5,-451.41 38.5,-451.41 38.5,-439.41 38.5,-439.41 38.5,-433.41 44.5,-427.41 50.5,-427.41 50.5,-427.41 159.79,-427.41 159.79,-427.41 165.79,-427.41 171.79,-433.41 171.79,-439.41 171.79,-439.41 171.79,-451.41 171.79,-451.41 171.79,-457.41 165.79,-463.41 159.79,-463.41"/>
+<text xml:space="preserve" text-anchor="start" x="50.02" y="-446.41" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">For Each Due Schedule</text>
+<text xml:space="preserve" text-anchor="start" x="62.77" y="-437.36" font-family="Liberation Sans" font-size="9.00" fill="#111827">ordered by next_due</text>
+</g>
+
+<g id="edge16" class="edge">
+<title>any&#45;&gt;loop</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M105.14,-493.71C105.14,-493.71 105.14,-473.13 105.14,-473.13"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="107.77,-473.13 105.15,-465.63 102.52,-473.13 107.77,-473.13"/>
+<text xml:space="preserve" text-anchor="middle" x="97.64" y="-474.39" font-family="Liberation Sans" font-size="9.50" fill="#111827">Yes</text>
+</g>
+
+<g id="edge15" class="edge">
+<title>none&#45;&gt;end</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M194.05,-293.05C194.05,-293.05 194.05,-45.74 194.05,-45.74"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="196.67,-45.74 194.05,-38.24 191.42,-45.74 196.67,-45.74"/>
+</g>
+
+<g id="node14" class="node">
+<title>wo</title>
+<path fill="#e5e7eb" stroke="#374151" stroke-width="1.35" d="M177.22,-393.95C177.22,-395.86 143.57,-397.41 102.14,-397.41 60.72,-397.41 27.07,-395.86 27.07,-393.95 27.07,-393.95 27.07,-362.86 27.07,-362.86 27.07,-360.95 60.72,-359.4 102.14,-359.4 143.57,-359.4 177.22,-360.95 177.22,-362.86 177.22,-362.86 177.22,-393.95 177.22,-393.95"/>
+<path fill="none" stroke="#374151" stroke-width="1.35" d="M177.22,-393.95C177.22,-392.05 143.57,-390.5 102.14,-390.5 60.72,-390.5 27.07,-392.05 27.07,-393.95"/>
+<text xml:space="preserve" text-anchor="start" x="34.27" y="-379.41" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Create PENDING Work Order</text>
+<text xml:space="preserve" text-anchor="start" x="47.77" y="-370.36" font-family="Liberation Sans" font-size="9.00" fill="#111827">new maintenance_request</text>
+</g>
+
+<g id="edge17" class="edge">
+<title>loop&#45;&gt;wo</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M105.14,-426.75C105.14,-426.75 105.14,-407.3 105.14,-407.3"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="107.77,-407.3 105.15,-399.8 102.52,-407.3 107.77,-407.3"/>
+</g>
+
+<g id="node15" class="node">
+<title>link</title>
+<path fill="#e5e7eb" stroke="#374151" stroke-width="1.35" d="M155.22,-326.95C155.22,-328.86 130.98,-330.4 101.14,-330.4 71.31,-330.4 47.07,-328.86 47.07,-326.95 47.07,-326.95 47.07,-295.85 47.07,-295.85 47.07,-293.95 71.31,-292.4 101.14,-292.4 130.98,-292.4 155.22,-293.95 155.22,-295.85 155.22,-295.85 155.22,-326.95 155.22,-326.95"/>
+<path fill="none" stroke="#374151" stroke-width="1.35" d="M155.22,-326.95C155.22,-325.04 130.98,-323.5 101.14,-323.5 71.31,-323.5 47.07,-325.04 47.07,-326.95"/>
+<text xml:space="preserve" text-anchor="start" x="54.27" y="-312.4" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Link last_request_id</text>
+<text xml:space="preserve" text-anchor="start" x="54.27" y="-303.35" font-family="Liberation Sans" font-size="9.00" fill="#111827">schedule &#45;&gt; work order</text>
+</g>
+
+<g id="edge18" class="edge">
+<title>wo&#45;&gt;link</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M101.14,-359.03C101.14,-359.03 101.14,-340.36 101.14,-340.36"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="103.77,-340.36 101.15,-332.86 98.52,-340.36 103.77,-340.36"/>
+</g>
+
+<g id="node16" class="node">
+<title>adv</title>
+<path fill="#eaf1fb" stroke="#1f4e79" stroke-width="1.35" d="M145.41,-263.4C145.41,-263.4 60.88,-263.4 60.88,-263.4 54.88,-263.4 48.88,-257.4 48.88,-251.4 48.88,-251.4 48.88,-239.4 48.88,-239.4 48.88,-233.4 54.88,-227.4 60.88,-227.4 60.88,-227.4 145.41,-227.4 145.41,-227.4 151.41,-227.4 157.41,-233.4 157.41,-239.4 157.41,-239.4 157.41,-251.4 157.41,-251.4 157.41,-257.4 151.41,-263.4 145.41,-263.4"/>
+<text xml:space="preserve" text-anchor="start" x="60.39" y="-246.4" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Advance next_due</text>
+<text xml:space="preserve" text-anchor="start" x="76.89" y="-237.35" font-family="Liberation Sans" font-size="9.00" fill="#111827">by frequency</text>
+</g>
+
+<g id="edge19" class="edge">
+<title>link&#45;&gt;adv</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M102.05,-291.96C102.05,-291.96 102.05,-273.42 102.05,-273.42"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="104.67,-273.42 102.05,-265.92 99.42,-273.42 104.67,-273.42"/>
+</g>
+
+<g id="node17" class="node">
+<title>notify</title>
+<path fill="#eaf1fb" stroke="#1f4e79" stroke-width="1.35" d="M163.04,-198.4C163.04,-198.4 49.25,-198.4 49.25,-198.4 43.25,-198.4 37.25,-192.4 37.25,-186.4 37.25,-186.4 37.25,-174.4 37.25,-174.4 37.25,-168.4 43.25,-162.4 49.25,-162.4 49.25,-162.4 163.04,-162.4 163.04,-162.4 169.04,-162.4 175.04,-168.4 175.04,-174.4 175.04,-174.4 175.04,-186.4 175.04,-186.4 175.04,-192.4 169.04,-198.4 163.04,-198.4"/>
+<text xml:space="preserve" text-anchor="start" x="48.77" y="-181.4" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">Notify Assignee + Heads</text>
+<text xml:space="preserve" text-anchor="start" x="61.89" y="-172.35" font-family="Liberation Sans" font-size="9.00" fill="#111827">preventive work order</text>
+</g>
+
+<g id="edge20" class="edge">
+<title>adv&#45;&gt;notify</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M103.14,-226.95C103.14,-226.95 103.14,-208.07 103.14,-208.07"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="105.77,-208.07 103.15,-200.57 100.52,-208.07 105.77,-208.07"/>
+</g>
+
+<g id="node18" class="node">
+<title>more</title>
+<polygon fill="#fff2cc" stroke="#b7791f" stroke-width="1.35" points="107.14,-133.4 24.35,-99.2 107.14,-65 189.94,-99.2 107.14,-133.4"/>
+<text xml:space="preserve" text-anchor="start" x="82.39" y="-96.7" font-family="Liberation Sans" font-weight="bold" font-size="10.00" fill="#111827">More due?</text>
+</g>
+
+<g id="edge21" class="edge">
+<title>notify&#45;&gt;more</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M106.14,-161.97C106.14,-161.97 106.14,-142.92 106.14,-142.92"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="108.77,-142.92 106.15,-135.42 103.52,-142.92 108.77,-142.92"/>
+</g>
+
+<g id="edge22" class="edge">
+<title>more&#45;&gt;loop</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" stroke-dasharray="5,2" d="M181.05,-103.4C181.05,-143.09 181.05,-451 181.05,-451 181.05,-451 180.18,-451 180.18,-451"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="181.73,-448.38 174.23,-451 181.73,-453.63 181.73,-448.38"/>
+<text xml:space="preserve" text-anchor="middle" x="173.55" y="-279.86" font-family="Liberation Sans" font-size="9.50" fill="#111827">Yes</text>
+</g>
+
+<g id="edge23" class="edge">
+<title>more&#45;&gt;end</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M167.05,-89.24C167.05,-89.24 167.05,-45.78 167.05,-45.78"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="169.67,-45.78 167.05,-38.28 164.42,-45.78 169.67,-45.78"/>
+<text xml:space="preserve" text-anchor="middle" x="161.05" y="-58.49" font-family="Liberation Sans" font-size="9.50" fill="#111827">No</text>
+</g>
+
+<g id="edge25" class="edge">
+<title>mark&#45;&gt;audit</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M348.91,-528C380.35,-528 411.44,-528 411.44,-528 411.44,-528 411.44,-407.36 411.44,-407.36"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="414.06,-407.36 411.44,-399.86 408.81,-407.36 414.06,-407.36"/>
+</g>
+
+<g id="edge27" class="edge">
+<title>toggle&#45;&gt;audit</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M428.17,-613.14C428.17,-613.14 428.17,-407.15 428.17,-407.15"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="430.8,-407.15 428.18,-399.65 425.55,-407.15 430.8,-407.15"/>
+</g>
+
+<g id="edge28" class="edge">
+<title>audit&#45;&gt;end</title>
+<path fill="none" stroke="#374151" stroke-width="1.25" d="M425.14,-358.77C425.14,-283.57 425.14,-18 425.14,-18 425.14,-18 208.2,-18 208.2,-18"/>
+<polygon fill="#374151" stroke="#374151" stroke-width="1.25" points="208.2,-15.38 200.7,-18 208.2,-20.63 208.2,-15.38"/>
+</g>
+</g>
+</g></svg>

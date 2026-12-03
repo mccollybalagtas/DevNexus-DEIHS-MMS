@@ -1,0 +1,60 @@
+
+      digraph flow {
+        graph [rankdir=TB, splines=ortho, nodesep=0.34, ranksep=0.4,
+               pad=0.15, bgcolor="transparent", fontname="Liberation Sans",
+               newrank=true];
+        node  [fontname="Liberation Sans", fontsize=10.5, margin="0.16,0.09",
+               penwidth=1.35, style="rounded,filled", fillcolor="#EAF1FB",
+               color="#1F4E79", fontcolor="#111827"];
+        edge  [fontname="Liberation Sans", fontsize=9.5, color="#374151",
+               fontcolor="#111827", arrowsize=0.75, penwidth=1.25];
+
+        "start" [label=<<B>START</B>>, fillcolor="#DCFCE7", color="#166534", shape=box, style="rounded,filled", peripheries=1];
+"login" [label=<<B>Display Login Screen</B><BR/><FONT POINT-SIZE="9">Username + password</FONT>>, fillcolor="#EDE7F6", color="#6B46C1", shape=parallelogram, style="filled"];
+"auth" [label=<<B>Authenticate User</B><BR/><FONT POINT-SIZE="9">AuthService.login()</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">bcrypt compare · audit</FONT>>, fillcolor="#E0F2FE", color="#0369A1", shape=box, style="filled", peripheries=2];
+"authd" [label=<<B>Credentials valid?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.70", height="0.95"];
+"fail" [label=<<B>Show Error</B><BR/><FONT POINT-SIZE="9">Increment failed attempts</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"locked" [label=<<B>Account locked?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.30", height="0.95"];
+"lock" [label=<<B>Lock Account 15 min</B><BR/><FONT POINT-SIZE="9">Audit LOGIN_FAILED</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"load" [label=<<B>Load User, Role &amp; Menu</B><BR/><FONT POINT-SIZE="9">Role read from DB · permitted menu built</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">ADMIN · MAINT_HEAD · PERSONNEL · STAFF</FONT>>, fillcolor="#E0F2FE", color="#0369A1", shape=box, style="filled", peripheries=2];
+"dash" [label=<<B>MAIN DASHBOARD</B><BR/><FONT POINT-SIZE="9">KPI cards · alerts · module launcher</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">role-scoped data</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"fork" [shape=rect, style=filled, fillcolor="#111827", color="#111827", label="", width=11.4, height=0.10, fixedsize=false];
+"req" [label=<<B>Request Management</B><BR/><FONT POINT-SIZE="9">Submit · Validate · Assign</FONT><BR/><FONT POINT-SIZE="9">Track · Execute · Close</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">STAFF submit · HEAD assign</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"fac" [label=<<B>Facilities &amp; Equipment</B><BR/><FONT POINT-SIZE="9">Registry · QR labels</FONT><BR/><FONT POINT-SIZE="9">Condition · History</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">ADMIN · MAINT_HEAD</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"sch" [label=<<B>Schedules &amp; PM</B><BR/><FONT POINT-SIZE="9">Recurring plans · Due dates</FONT><BR/><FONT POINT-SIZE="9">Generate work orders</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">ADMIN · MAINT_HEAD</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"part" [label=<<B>Parts &amp; Inventory</B><BR/><FONT POINT-SIZE="9">Stock · Receive · Consume</FONT><BR/><FONT POINT-SIZE="9">Low-stock alerts</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">ADMIN · HEAD · PERSONNEL</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"adm" [label=<<B>Reports &amp; Administration</B><BR/><FONT POINT-SIZE="9">Reports · Audit · Users</FONT><BR/><FONT POINT-SIZE="9">Backup · Settings</FONT><BR/><FONT POINT-SIZE="8" COLOR="#4B5563">ADMIN · MAINT_HEAD</FONT>>, fillcolor="#EAF1FB", color="#1F4E79", shape=box, style="rounded,filled"];
+"join" [shape=rect, style=filled, fillcolor="#111827", color="#111827", label="", width=11.4, height=0.10, fixedsize=false];
+"audit" [label=<<B>Write Audit Log</B><BR/><FONT POINT-SIZE="9">and in-app notifications</FONT>>, fillcolor="#E5E7EB", color="#374151", shape=cylinder, style="filled", margin="0.10,0.06"];
+"logout" [label=<<B>Log out?</B>>, fillcolor="#FFF2CC", color="#B7791F", shape=diamond, style="filled", margin="0.02,0.02", width="2.30", height="0.95"];
+"end" [label=<<B>END SESSION</B>>, fillcolor="#FEE2E2", color="#991B1B", shape=box, style="rounded,filled", peripheries=1];
+
+"start" -> "login" [];
+"login" -> "auth" [];
+"auth" -> "authd" [];
+"authd" -> "fail" [xlabel="No"];
+"fail" -> "locked" [];
+"locked" -> "lock" [xlabel="Yes"];
+"lock" -> "end" [];
+"locked" -> "login" [xlabel="No - retry", style="dashed", constraint="false"];
+"authd" -> "load" [xlabel="Yes"];
+"load" -> "dash" [];
+"dash" -> "fork" [];
+"fork" -> "req" [];
+"fork" -> "fac" [];
+"fork" -> "sch" [];
+"fork" -> "part" [];
+"fork" -> "adm" [];
+"req" -> "join" [];
+"fac" -> "join" [];
+"sch" -> "join" [];
+"part" -> "join" [];
+"adm" -> "join" [];
+"join" -> "audit" [];
+"audit" -> "logout" [];
+"logout" -> "dash" [xlabel="No - return", style="dashed", constraint="false"];
+"logout" -> "end" [xlabel="Yes"];
+
+{rank=same; req; fac; sch; part; adm;}
+{rank=same; join; audit;}
+      }
