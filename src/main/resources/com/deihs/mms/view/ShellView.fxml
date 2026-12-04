@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
@@ -40,7 +41,14 @@
                 </VBox>
             </HBox>
 
-            <VBox fx:id="menuBox" styleClass="menu" VBox.vgrow="ALWAYS"/>
+            <!-- Slim scroll rail: the mouse wheel or a drag reveals the lower
+                 nav rows without pushing the brand or footer out of place. -->
+            <ScrollPane fx:id="menuScroll" styleClass="nav-scroll"
+                        fitToWidth="true" pannable="true" focusTraversable="false"
+                        hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
+                        minHeight="0" maxHeight="Infinity" VBox.vgrow="ALWAYS">
+                <VBox fx:id="menuBox" styleClass="menu"/>
+            </ScrollPane>
 
             <VBox fx:id="sideFoot" styleClass="side-foot" spacing="6">
                 <Label fx:id="scopeLabel" styleClass="side-foot-label"

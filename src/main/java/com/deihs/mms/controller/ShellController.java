@@ -53,6 +53,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.FileChooser;
+import javafx.stage.Screen;
 import javafx.stage.Window;
 import javafx.util.Duration;
 
@@ -1007,7 +1008,7 @@ public class ShellController {
         hint.setMaxWidth(320);
 
         VBox content = new VBox(12, grid, hint);
-        content.setPadding(new Insets(4, 4, 2, 4));
+        content.setPadding(new Insets(4, 10, 4, 4));
         if (Permissions.canManageUsers(user)) {
             content.getChildren().add(buildBackupSection(owner));
             content.getChildren().add(buildSlaSection(owner));
@@ -1018,7 +1019,17 @@ public class ShellController {
             content.getChildren().add(buildChecklistTemplatesSection(owner));
             content.getChildren().add(buildDigestSection(owner));
         }
-        dialog.getDialogPane().setContent(content);
+        double viewportHeight = settingsViewportHeight();
+        boolean hasAdminSections = Permissions.canManageUsers(user)
+                || user.role() == com.deihs.mms.model.Role.ADMIN
+                || user.role() == com.deihs.mms.model.Role.MAINT_HEAD;
+        if (!hasAdminSections) {
+            // Staff only see the three appearance fields; keep that dialog
+            // compact instead of padding it with empty rail space.
+            viewportHeight = Math.min(300, viewportHeight);
+        }
+        dialog.getDialogPane().setContent(scrollWrap(content, 470, viewportHeight));
+        dialog.setResizable(true);
 
         String oldFont = fontPref();
         Optional<ButtonType> result = dialog.showAndWait();
@@ -1049,6 +1060,34 @@ public class ShellController {
             PREFS.put("fontSize." + user.id(), oldFont);
             applyFontPreference();
             refreshChrome();
+        }
+    }
+
+    /**
+     * Wraps a long settings form in a lightweight scroll area. The viewport
+     * height is capped to the screen so the dialog never grows past the
+     * taskbar, and the wheel/drag keeps the lower sections reachable.
+     */
+    private static ScrollPane scrollWrap(Node content, double width, double height) {
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        scroll.setPannable(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scroll.getStyleClass().add("settings-scroll");
+        scroll.setPrefViewportWidth(width);
+        scroll.setPrefViewportHeight(height);
+        scroll.setMaxHeight(height);
+        return scroll;
+    }
+
+    /** Leaves room for the dialog header, buttons and window chrome. */
+    private static double settingsViewportHeight() {
+        try {
+            return Math.max(320, Math.min(560,
+                    Screen.getPrimary().getVisualBounds().getHeight() - 210));
+        } catch (Exception ignored) {
+            return 500;
         }
     }
 
