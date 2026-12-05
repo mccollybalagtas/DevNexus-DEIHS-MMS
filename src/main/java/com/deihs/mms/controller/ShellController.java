@@ -12,6 +12,7 @@ import com.deihs.mms.service.Session;
 import com.deihs.mms.util.AlertUtil;
 import com.deihs.mms.util.Appearance;
 import com.deihs.mms.util.Avatars;
+import com.deihs.mms.util.FloatingWindow;
 import com.deihs.mms.util.Icons;
 import com.deihs.mms.util.ViewLoader;
 import javafx.animation.FadeTransition;
@@ -28,6 +29,8 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -43,6 +46,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -51,9 +55,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.FileChooser;
+import javafx.stage.Modality;
 import javafx.stage.Screen;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import javafx.util.Duration;
 
@@ -917,29 +925,50 @@ public class ShellController {
     }
 
     // ------------------------------------------------------------------
-    // Settings dialog
+    // Floating appearance & settings panel
     // ------------------------------------------------------------------
 
+    private static final String PREF_SETTINGS_X = "settingsWindow.x";
+    private static final String PREF_SETTINGS_Y = "settingsWindow.y";
+
+    private Stage settingsStage;
+
+    /**
+     * Opens the appearance and settings form in its own floating window.
+     *
+     * <p>The window is non-modal and undecorated: the header is the drag
+     * handle, so the panel can sit anywhere on screen while the rest of the
+     * system stays usable. Theme, density and text-size choices preview live.
+     * Save writes them to the account; Cancel or Escape restores the look
+     * that was active before the panel opened.</p>
+     */
     @FXML
     private void onOpenSettings() {
         if (drawerOpen) {
             closeDrawer();
         }
+        if (settingsStage != null && settingsStage.isShowing()) {
+            settingsStage.toFront();
+            settingsStage.requestFocus();
+            return;
+        }
 
         User user = Session.get();
         Window owner = shellRoot.getScene() == null ? null : shellRoot.getScene().getWindow();
 
-        Dialog<ButtonType> dialog = new Dialog<>();
+        Stage stage = new Stage();
         if (owner != null) {
-            dialog.initOwner(owner);
+            stage.initOwner(owner);
         }
-        dialog.setTitle("Appearance & settings");
-        dialog.setHeaderText("Personalise your workspace");
-
-        ButtonType save = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(save, ButtonType.CANCEL);
-        ViewLoader.applyAppStyles(dialog.getDialogPane());
-        dialog.getDialogPane().getStyleClass().addAll(shellRoot.getStyleClass());
+        stage.initModality(Modality.NONE);
+        stage.setTitle("Appearance & settings");
+        boolean translucent = true;
+        try {
+            stage.initStyle(StageStyle.TRANSPARENT);
+        } catch (RuntimeException ex) {
+            translucent = false;
+            stage.initStyle(StageStyle.UNDECORATED);
+        }
 
         ComboBox<String> themeBox = new ComboBox<>();
         themeBox.getItems().addAll("Green (school)", "Navy blue", "Dark");
@@ -964,26 +993,6 @@ public class ShellController {
             default -> 0;
         });
 
-        // Live preview: the dialog applies the choice straight away and puts
-        // the previous look back when it is cancelled.
-        Runnable preview = () -> {
-            Appearance.apply(shellRoot, themeKey(themeBox.getValue()), densityKey(densityBox.getValue()));
-            shellRoot.getStyleClass().removeAll("text-large", "text-xlarge");
-            String fs = switch (fontSizeBox.getSelectionModel().getSelectedIndex()) {
-                case 1 -> "large";
-                case 2 -> "xlarge";
-                default -> "default";
-            };
-            if ("large".equals(fs)) shellRoot.getStyleClass().add("text-large");
-            if ("xlarge".equals(fs)) shellRoot.getStyleClass().add("text-xlarge");
-            dialog.getDialogPane().getStyleClass().setAll("dialog-pane");
-            dialog.getDialogPane().getStyleClass().addAll(shellRoot.getStyleClass());
-            refreshChrome();
-        };
-        themeBox.valueProperty().addListener((obs, old, value) -> preview.run());
-        densityBox.valueProperty().addListener((obs, old, value) -> preview.run());
-        fontSizeBox.valueProperty().addListener((obs, old, value) -> preview.run());
-
         GridPane grid = new GridPane();
         grid.setHgap(14);
         grid.setVgap(12);
@@ -1005,67 +1014,314 @@ public class ShellController {
                 + "Compact density tightens tables, cards and spacing.");
         hint.getStyleClass().add("form-hint");
         hint.setWrapText(true);
-        hint.setMaxWidth(320);
+        hint.setMaxWidth(380);
 
         VBox content = new VBox(12, grid, hint);
-        content.setPadding(new Insets(4, 10, 4, 4));
+        content.setPadding(new Insets(8, 12, 12, 12));
         if (Permissions.canManageUsers(user)) {
-            content.getChildren().add(buildBackupSection(owner));
-            content.getChildren().add(buildSlaSection(owner));
-            content.getChildren().add(buildHighCostApprovalSection(owner));
-            content.getChildren().add(buildLanWebSection(owner));
+            content.getChildren().add(buildBackupSection(stage));
+            content.getChildren().add(buildSlaSection(stage));
+            content.getChildren().add(buildHighCostApprovalSection(stage));
+            content.getChildren().add(buildLanWebSection(stage));
         }
         if (user.role() == com.deihs.mms.model.Role.ADMIN || user.role() == com.deihs.mms.model.Role.MAINT_HEAD) {
-            content.getChildren().add(buildChecklistTemplatesSection(owner));
-            content.getChildren().add(buildDigestSection(owner));
+            content.getChildren().add(buildChecklistTemplatesSection(stage));
+            content.getChildren().add(buildDigestSection(stage));
         }
         double viewportHeight = settingsViewportHeight();
         boolean hasAdminSections = Permissions.canManageUsers(user)
                 || user.role() == com.deihs.mms.model.Role.ADMIN
                 || user.role() == com.deihs.mms.model.Role.MAINT_HEAD;
         if (!hasAdminSections) {
-            // Staff only see the three appearance fields; keep that dialog
+            // Staff only see the three appearance fields; keep the panel
             // compact instead of padding it with empty rail space.
             viewportHeight = Math.min(300, viewportHeight);
         }
-        dialog.getDialogPane().setContent(scrollWrap(content, 470, viewportHeight));
-        dialog.setResizable(true);
 
-        String oldFont = fontPref();
-        Optional<ButtonType> result = dialog.showAndWait();
-        if (result.isPresent() && result.get() == save) {
+        VBox panel = new VBox();
+        panel.getStyleClass().add("settings-panel");
+        panel.setPrefWidth(560);
+        panel.setMinWidth(560);
+        panel.setMaxWidth(560);
+        if (!translucent) {
+            panel.getStyleClass().add("settings-panel-opaque");
+        }
+
+        Label panelTitle = new Label("Appearance & settings");
+        panelTitle.getStyleClass().add("settings-panel-title");
+        Label panelSubtitle = new Label("Personalise your workspace \u00b7 drag this header to move");
+        panelSubtitle.getStyleClass().add("settings-panel-subtitle");
+        VBox panelTitles = new VBox(2, panelTitle, panelSubtitle);
+        HBox.setHgrow(panelTitles, Priority.ALWAYS);
+
+        Button closeButton = new Button();
+        closeButton.setGraphic(Icons.of(Icons.CLOSE, 15, "#FFFFFF"));
+        closeButton.getStyleClass().add("settings-panel-close");
+        closeButton.setTooltip(new Tooltip("Close (Esc)"));
+        closeButton.setFocusTraversable(false);
+
+        HBox header = new HBox(12, panelTitles, closeButton);
+        header.getStyleClass().add("settings-panel-header");
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setCursor(Cursor.OPEN_HAND);
+
+        ScrollPane scroll = scrollWrap(content, 520, viewportHeight);
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+
+        Button cancelButton = new Button("Cancel");
+        cancelButton.getStyleClass().addAll("btn-ghost", "settings-panel-cancel");
+        Button saveButton = new Button("Save");
+        saveButton.getStyleClass().addAll("btn-primary", "settings-panel-save");
+        saveButton.setDefaultButton(true);
+
+        Region footerSpacer = new Region();
+        HBox.setHgrow(footerSpacer, Priority.ALWAYS);
+        HBox footer = new HBox(10, footerSpacer, cancelButton, saveButton);
+        footer.getStyleClass().add("settings-panel-footer");
+        footer.setAlignment(Pos.CENTER_RIGHT);
+
+        panel.getChildren().addAll(header, scroll, footer);
+
+        // Keep the floating panel dressed in the same theme, density and text
+        // size as the shell while the preview changes live.
+        Runnable syncPanelTheme = () -> {
+            panel.getStyleClass().removeIf(c -> c.startsWith("theme-")
+                    || "density-compact".equals(c)
+                    || "text-large".equals(c)
+                    || "text-xlarge".equals(c));
+            for (String cls : List.of("theme-green", "theme-navy", "theme-dark",
+                    "density-compact", "text-large", "text-xlarge")) {
+                if (shellRoot.getStyleClass().contains(cls)) {
+                    panel.getStyleClass().add(cls);
+                }
+            }
+        };
+
+        Runnable preview = () -> {
+            Appearance.apply(shellRoot, themeKey(themeBox.getValue()), densityKey(densityBox.getValue()));
+            shellRoot.getStyleClass().removeAll("text-large", "text-xlarge");
+            String fs = switch (fontSizeBox.getSelectionModel().getSelectedIndex()) {
+                case 1 -> "large";
+                case 2 -> "xlarge";
+                default -> "default";
+            };
+            if ("large".equals(fs)) shellRoot.getStyleClass().add("text-large");
+            if ("xlarge".equals(fs)) shellRoot.getStyleClass().add("text-xlarge");
+            syncPanelTheme.run();
+            refreshChrome();
+        };
+        themeBox.valueProperty().addListener((obs, old, value) -> preview.run());
+        densityBox.valueProperty().addListener((obs, old, value) -> preview.run());
+        fontSizeBox.valueProperty().addListener((obs, old, value) -> preview.run());
+
+        String originalFont = fontPref();
+
+        Runnable closePanel = () -> {
+            rememberSettingsStagePosition(settingsStage);
+            stage.close();
+        };
+
+        Runnable cancel = () -> {
+            Appearance.apply(shellRoot, user.themeOrDefault(), user.densityOrDefault());
+            PREFS.put("fontSize." + user.id(), originalFont);
+            applyFontPreference();
+            refreshChrome();
+            closePanel.run();
+        };
+
+        Runnable save = () -> {
+            String theme = themeKey(themeBox.getValue());
+            String density = densityKey(densityBox.getValue());
+            String fs = switch (fontSizeBox.getSelectionModel().getSelectedIndex()) {
+                case 1 -> "large";
+                case 2 -> "xlarge";
+                default -> "default";
+            };
             try {
-                User updated = new ProfileService().savePreferences(
-                        user, themeKey(themeBox.getValue()), densityKey(densityBox.getValue()));
-                String fs = switch (fontSizeBox.getSelectionModel().getSelectedIndex()) {
-                    case 1 -> "large";
-                    case 2 -> "xlarge";
-                    default -> "default";
-                };
+                User updated = new ProfileService().savePreferences(user, theme, density);
                 PREFS.put("fontSize." + user.id(), fs);
                 Appearance.apply(shellRoot, updated);
                 applyFontPreference();
                 refreshIdentity();
                 refreshChrome();
+                closePanel.run();
             } catch (SQLException e) {
-                Appearance.apply(shellRoot, user);
-                PREFS.put("fontSize." + user.id(), oldFont);
-                applyFontPreference();
-                refreshChrome();
-                AlertUtil.error(owner, "Settings",
+                // Keep the panel open with the chosen preview so the user can
+                // retry without losing their selections.
+                AlertUtil.error(stage, "Settings",
                         "Could not save your settings: " + e.getMessage());
             }
-        } else {
-            Appearance.apply(shellRoot, user);
-            PREFS.put("fontSize." + user.id(), oldFont);
-            applyFontPreference();
-            refreshChrome();
+        };
+
+        closeButton.setOnAction(e -> cancel.run());
+        cancelButton.setOnAction(e -> cancel.run());
+        saveButton.setOnAction(e -> save.run());
+
+        StackPane frame = new StackPane(panel);
+        frame.getStyleClass().add("settings-frame");
+        if (translucent) {
+            frame.setPadding(new Insets(24));
+        }
+
+        ViewLoader.applyAppStyles(panel);
+        syncPanelTheme.run();
+
+        Scene scene = translucent
+                ? new Scene(frame, Color.TRANSPARENT)
+                : new Scene(frame);
+        scene.addEventHandler(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                e.consume();
+                cancel.run();
+            }
+        });
+
+        stage.setScene(scene);
+        stage.setResizable(false);
+        stage.setOnCloseRequest(e -> {
+            e.consume();
+            cancel.run();
+        });
+        stage.setOnHidden(e -> {
+            if (settingsStage == stage) {
+                settingsStage = null;
+            }
+        });
+
+        // Place the panel where the user last left it, or centred over the
+        // application on first use, then keep it inside the visible desktop.
+        Rectangle2D area = settingsScreenBounds(owner);
+        stage.sizeToScene();
+        double width = stage.getWidth() > 1 ? stage.getWidth() : 592;
+        double height = stage.getHeight() > 1
+                ? stage.getHeight() : Math.min(760, area.getHeight() - 40);
+        double savedX = PREFS.getDouble(PREF_SETTINGS_X, Double.NaN);
+        double savedY = PREFS.getDouble(PREF_SETTINGS_Y, Double.NaN);
+        // (0, 0) is never a deliberate placement and can be left behind by a
+        // compositor that ignored the request, so treat it as "unset".
+        boolean hasSaved = !Double.isNaN(savedX) && !Double.isNaN(savedY)
+                && (savedX != 0 || savedY != 0);
+        if (!FloatingWindow.usesCompositorMove()) {
+            double x = hasSaved
+                    ? savedX : area.getMinX() + (area.getWidth() - width) / 2.0;
+            double y = hasSaved
+                    ? savedY : area.getMinY() + (area.getHeight() - height) / 2.0;
+            stage.setX(x);
+            stage.setY(y);
+        }
+
+        // Drag the panel by its header. Buttons in the header keep their
+        // normal click behaviour because drags skip targets inside a button.
+        // Deltas are used instead of absolute offsets because a Wayland
+        // compositor owns the window position and ignores Stage.setX/Y.
+        double[] lastScreen = new double[2];
+        header.setOnMousePressed(e -> {
+            if (e.getButton() != MouseButton.PRIMARY || isInsideButton(e.getTarget())) {
+                return;
+            }
+            lastScreen[0] = e.getScreenX();
+            lastScreen[1] = e.getScreenY();
+            header.setCursor(Cursor.CLOSED_HAND);
+        });
+        header.setOnMouseDragged(e -> {
+            if (!e.isPrimaryButtonDown() || isInsideButton(e.getTarget())) {
+                return;
+            }
+            double dx = e.getScreenX() - lastScreen[0];
+            double dy = e.getScreenY() - lastScreen[1];
+            lastScreen[0] = e.getScreenX();
+            lastScreen[1] = e.getScreenY();
+            FloatingWindow.moveBy(stage, dx, dy);
+            if (!FloatingWindow.usesCompositorMove()) {
+                clampSettingsStage(stage);
+            }
+        });
+        header.setOnMouseReleased(e -> {
+            header.setCursor(Cursor.OPEN_HAND);
+            FloatingWindow.flush();
+            if (!FloatingWindow.usesCompositorMove()) {
+                rememberSettingsStagePosition(stage);
+            }
+        });
+
+        settingsStage = stage;
+        stage.show();
+        if (!FloatingWindow.usesCompositorMove()) {
+            clampSettingsStage(stage);
+        }
+
+        // Always open at the top of the form: focus (or a late layout pass)
+        // can otherwise leave the scroll pane part-way down the long form.
+        Platform.runLater(() -> {
+            scroll.setVvalue(0);
+            scroll.requestFocus();
+        });
+    }
+
+    /** Closes the floating appearance panel, if it is open. */
+    private void closeSettingsPanel() {
+        if (settingsStage != null) {
+            Stage stage = settingsStage;
+            settingsStage = null;
+            stage.close();
+        }
+    }
+
+    /** True when a mouse target sits inside a button, so header drags skip it. */
+    private static boolean isInsideButton(Object target) {
+        Node node = target instanceof Node ? (Node) target : null;
+        while (node != null) {
+            if (node instanceof Button) {
+                return true;
+            }
+            node = node.getParent();
+        }
+        return false;
+    }
+
+    /** Visible bounds of the screen that currently holds the main window. */
+    private static Rectangle2D settingsScreenBounds(Window window) {
+        if (window != null) {
+            List<Screen> screens = Screen.getScreensForRectangle(
+                    window.getX(), window.getY(),
+                    Math.max(1, window.getWidth()), Math.max(1, window.getHeight()));
+            if (!screens.isEmpty()) {
+                return screens.get(0).getVisualBounds();
+            }
+        }
+        return Screen.getPrimary().getVisualBounds();
+    }
+
+    /** Keeps the floating panel wholly inside the visible desktop. */
+    private static void clampSettingsStage(Stage stage) {
+        if (stage == null || stage.getScene() == null) {
+            return;
+        }
+        Rectangle2D area = settingsScreenBounds(stage);
+        double margin = 6;
+        double maxX = Math.max(area.getMinX() + margin,
+                area.getMaxX() - stage.getWidth() - margin);
+        double maxY = Math.max(area.getMinY() + margin,
+                area.getMaxY() - stage.getHeight() - margin);
+        stage.setX(Math.max(area.getMinX() + margin, Math.min(stage.getX(), maxX)));
+        stage.setY(Math.max(area.getMinY() + margin, Math.min(stage.getY(), maxY)));
+    }
+
+    private static void rememberSettingsStagePosition(Stage stage) {
+        if (stage == null) {
+            return;
+        }
+        double x = stage.getX();
+        double y = stage.getY();
+        if (Double.isFinite(x) && Double.isFinite(y)) {
+            PREFS.putDouble(PREF_SETTINGS_X, x);
+            PREFS.putDouble(PREF_SETTINGS_Y, y);
         }
     }
 
     /**
      * Wraps a long settings form in a lightweight scroll area. The viewport
-     * height is capped to the screen so the dialog never grows past the
+     * height is capped to the screen so the panel never grows past the
      * taskbar, and the wheel/drag keeps the lower sections reachable.
      */
     private static ScrollPane scrollWrap(Node content, double width, double height) {
@@ -1081,7 +1337,7 @@ public class ShellController {
         return scroll;
     }
 
-    /** Leaves room for the dialog header, buttons and window chrome. */
+    /** Leaves room for the panel header, footer and window chrome. */
     private static double settingsViewportHeight() {
         try {
             return Math.max(320, Math.min(560,
@@ -1753,6 +2009,7 @@ public class ShellController {
 
     private void performSignOut(String message) {
         hidePopover();
+        closeSettingsPanel();
         if (sessionGuardTimer != null) { sessionGuardTimer.stop(); sessionGuardTimer = null; }
         if (notificationTimer != null) { notificationTimer.stop(); notificationTimer = null; }
         Session.clear();

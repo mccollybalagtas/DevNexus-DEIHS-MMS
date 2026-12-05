@@ -2332,12 +2332,12 @@
 /* Settings dialog wheel rail: thin, quiet, and theme-neutral. */
 .settings-scroll {
     -fx-background-color: transparent;
-    -fx-background: transparent;
     -fx-border-color: transparent;
     -fx-padding: 0;
 }
 
-.settings-scroll > .viewport {
+.settings-scroll > .viewport,
+.settings-scroll > .corner {
     -fx-background-color: transparent;
 }
 
@@ -2568,3 +2568,130 @@
 /* Clickable KPI cards */
 .kpi-clickable { -fx-cursor: hand; }
 .kpi-clickable:hover { -fx-opacity: 0.92; }
+
+/* =====================================================================
+   Floating appearance & settings panel
+   ---------------------------------------------------------------------
+   Its own transparent stage. The header is the drag handle; the body
+   scrolls; the footer carries Cancel/Save. Theme classes are mirrored
+   from the shell root so the panel previews every choice live.
+   ===================================================================== */
+
+.settings-frame {
+    -fx-background-color: transparent;
+}
+
+.settings-panel {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 14;
+    -fx-border-color: #DCE5DD;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.30), 30, 0.12, 0, 12);
+}
+
+.settings-panel.theme-navy {
+    -fx-background-color: #FBFDFF;
+    -fx-border-color: #D8E1EC;
+}
+
+.settings-panel.theme-dark {
+    -fx-background-color: #1B2128;
+    -fx-border-color: #2F3A45;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 30, 0.12, 0, 12);
+}
+
+.settings-panel-opaque {
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+}
+
+/* ---------- Drag header ---------- */
+
+.settings-panel-header {
+    -fx-background-color: linear-gradient(to right, #0E6B34, #0A4A24);
+    -fx-background-radius: 13 13 0 0;
+    -fx-padding: 14 16 14 18;
+    -fx-border-color: transparent transparent rgba(0, 0, 0, 0.10) transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.settings-panel.theme-navy .settings-panel-header {
+    -fx-background-color: linear-gradient(to right, #0B2545, #1A47B8);
+}
+
+.settings-panel.theme-dark .settings-panel-header {
+    -fx-background-color: linear-gradient(to right, #0B0F13, #1F2933);
+}
+
+.settings-panel-header .settings-panel-title {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.settings-panel-header .settings-panel-subtitle {
+    -fx-text-fill: rgba(255, 255, 255, 0.76);
+    -fx-font-size: 11px;
+}
+
+.settings-panel-close {
+    -fx-background-color: rgba(255, 255, 255, 0.14);
+    -fx-background-radius: 9;
+    -fx-border-color: transparent;
+    -fx-border-radius: 9;
+    -fx-padding: 6;
+    -fx-cursor: hand;
+}
+
+.settings-panel-close:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.30);
+}
+
+.settings-panel-close:pressed {
+    -fx-background-color: rgba(255, 255, 255, 0.42);
+}
+
+/* ---------- Scrolling body ---------- */
+
+.settings-panel .settings-scroll {
+    -fx-background-color: transparent;
+    -fx-padding: 2 4 2 4;
+}
+
+.settings-panel .settings-scroll > .viewport,
+.settings-panel .settings-scroll > .corner {
+    -fx-background-color: transparent;
+}
+
+/* ---------- Footer ---------- */
+
+.settings-panel-footer {
+    -fx-background-color: #F6F8F6;
+    -fx-background-radius: 0 0 13 13;
+    -fx-border-color: #E6ECE6 transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 12 16 12 16;
+}
+
+.settings-panel.theme-navy .settings-panel-footer {
+    -fx-background-color: #F3F6FC;
+    -fx-border-color: #DCE4F0 transparent transparent transparent;
+}
+
+.settings-panel.theme-dark .settings-panel-footer {
+    -fx-background-color: #20282F;
+    -fx-border-color: #2F3A45 transparent transparent transparent;
+}
+
+.settings-panel-footer .button {
+    -fx-font-size: 12.5px;
+}
+
+.settings-panel-opaque .settings-panel-footer {
+    -fx-background-radius: 0;
+}
+
+.settings-panel-opaque .settings-panel-header {
+    -fx-background-radius: 0;
+}
