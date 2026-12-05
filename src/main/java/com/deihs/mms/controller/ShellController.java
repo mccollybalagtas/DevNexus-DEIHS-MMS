@@ -1041,15 +1041,17 @@ public class ShellController {
         VBox panel = new VBox();
         panel.getStyleClass().add("settings-panel");
         panel.setPrefWidth(560);
-        panel.setMinWidth(560);
-        panel.setMaxWidth(560);
+        panel.setMinWidth(420);
+        panel.setMaxWidth(Double.MAX_VALUE);
+        panel.setMinHeight(320);
+        panel.setMaxHeight(Double.MAX_VALUE);
         if (!translucent) {
             panel.getStyleClass().add("settings-panel-opaque");
         }
 
         Label panelTitle = new Label("Appearance & settings");
         panelTitle.getStyleClass().add("settings-panel-title");
-        Label panelSubtitle = new Label("Personalise your workspace \u00b7 drag this header to move");
+        Label panelSubtitle = new Label("Personalise your workspace \u00b7 drag header to move, edges to resize");
         panelSubtitle.getStyleClass().add("settings-panel-subtitle");
         VBox panelTitles = new VBox(2, panelTitle, panelSubtitle);
         HBox.setHgrow(panelTitles, Priority.ALWAYS);
@@ -1178,6 +1180,7 @@ public class ShellController {
 
         stage.setScene(scene);
         stage.setResizable(false);
+        installSettingsResize(stage, frame);
         stage.setOnCloseRequest(e -> {
             e.consume();
             cancel.run();
@@ -1215,16 +1218,20 @@ public class ShellController {
         // Deltas are used instead of absolute offsets because a Wayland
         // compositor owns the window position and ignores Stage.setX/Y.
         double[] lastScreen = new double[2];
+        final boolean[] dragging = {false};
         header.setOnMousePressed(e -> {
-            if (e.getButton() != MouseButton.PRIMARY || isInsideButton(e.getTarget())) {
+            if (e.getButton() != MouseButton.PRIMARY || isInsideButton(e.getTarget())
+                    || isSettingsResizeActive(frame)) {
+                dragging[0] = false;
                 return;
             }
+            dragging[0] = true;
             lastScreen[0] = e.getScreenX();
             lastScreen[1] = e.getScreenY();
             header.setCursor(Cursor.CLOSED_HAND);
         });
         header.setOnMouseDragged(e -> {
-            if (!e.isPrimaryButtonDown() || isInsideButton(e.getTarget())) {
+            if (!dragging[0] || !e.isPrimaryButtonDown() || isInsideButton(e.getTarget())) {
                 return;
             }
             double dx = e.getScreenX() - lastScreen[0];
@@ -1237,11 +1244,14 @@ public class ShellController {
             }
         });
         header.setOnMouseReleased(e -> {
-            header.setCursor(Cursor.OPEN_HAND);
-            FloatingWindow.flush();
-            if (!FloatingWindow.usesCompositorMove()) {
-                rememberSettingsStagePosition(stage);
+            if (dragging[0]) {
+                FloatingWindow.flush();
+                if (!FloatingWindow.usesCompositorMove()) {
+                    rememberSettingsStagePosition(stage);
+                }
             }
+            dragging[0] = false;
+            header.setCursor(isSettingsResizeActive(frame) ? frame.getCursor() : Cursor.OPEN_HAND);
         });
 
         settingsStage = stage;
@@ -1319,6 +1329,143 @@ public class ShellController {
         }
     }
 
+    private static final String SETTINGS_RESIZE_KEY = "settingsResizeActive";
+
+    private static boolean isSettingsResizeActive(Region frame) {
+        return frame != null && Boolean.TRUE.equals(frame.getProperties().get(SETTINGS_RESIZE_KEY));
+    }
+
+    /**
+     * Makes an undecorated floating panel resizable by dragging its edges or
+     * corners. Uses stage size/position changes so it works on normal desktops;
+     * on compositors that own placement, width/height still applies.
+     */
+    private static void installSettingsResize(Stage stage, Region frame) {
+        final double margin = 8;
+        final double minW = 420;
+        final double minH = 320;
+        final int[] mode = {0}; // bitmask: 1=left 2=right 4=top 8=bottom
+        final double[] start = new double[6]; // screenX, screenY, x, y, w, h
+
+        frame.setOnMouseMoved(e -> {
+            int m = resizeMode(frame, e.getX(), e.getY(), margin);
+            boolean was = isSettingsResizeActive(frame);
+            frame.getProperties().put(SETTINGS_RESIZE_KEY, m != 0);
+            if (m != 0 || was) {
+                frame.setCursor(m == 0 ? Cursor.DEFAULT : cursorForResizeMode(m));
+            }
+        });
+        frame.setOnMouseExited(e -> {
+            if (mode[0] == 0) {
+                frame.getProperties().put(SETTINGS_RESIZE_KEY, false);
+                frame.setCursor(Cursor.DEFAULT);
+            }
+        });
+        frame.setOnMousePressed(e -> {
+            int m = resizeMode(frame, e.getX(), e.getY(), margin);
+            if (e.getButton() != MouseButton.PRIMARY || m == 0) {
+                mode[0] = 0;
+                return;
+            }
+            mode[0] = m;
+            start[0] = e.getScreenX();
+            start[1] = e.getScreenY();
+            start[2] = stage.getX();
+            start[3] = stage.getY();
+            start[4] = stage.getWidth();
+            start[5] = stage.getHeight();
+            frame.getProperties().put(SETTINGS_RESIZE_KEY, true);
+            e.consume();
+        });
+        frame.setOnMouseDragged(e -> {
+            int m = mode[0];
+            if (m == 0 || !e.isPrimaryButtonDown()) {
+                return;
+            }
+            double dx = e.getScreenX() - start[0];
+            double dy = e.getScreenY() - start[1];
+            double newX = start[2];
+            double newY = start[3];
+            double newW = start[4];
+            double newH = start[5];
+
+            if ((m & 2) != 0) { // right
+                newW = Math.max(minW, start[4] + dx);
+            }
+            if ((m & 8) != 0) { // bottom
+                newH = Math.max(minH, start[5] + dy);
+            }
+            if ((m & 1) != 0) { // left
+                double w = Math.max(minW, start[4] - dx);
+                if (!FloatingWindow.usesCompositorMove()) {
+                    newX = start[2] + (start[4] - w);
+                }
+                newW = w;
+            }
+            if ((m & 4) != 0) { // top
+                double h = Math.max(minH, start[5] - dy);
+                if (!FloatingWindow.usesCompositorMove()) {
+                    newY = start[3] + (start[5] - h);
+                }
+                newH = h;
+            }
+
+            if (!FloatingWindow.usesCompositorMove()) {
+                stage.setX(newX);
+                stage.setY(newY);
+            }
+            stage.setWidth(newW);
+            stage.setHeight(newH);
+            e.consume();
+        });
+        frame.setOnMouseReleased(e -> {
+            if (mode[0] != 0) {
+                mode[0] = 0;
+                if (!FloatingWindow.usesCompositorMove()) {
+                    rememberSettingsStagePosition(stage);
+                }
+            }
+            int m = resizeMode(frame, e.getX(), e.getY(), margin);
+            frame.getProperties().put(SETTINGS_RESIZE_KEY, m != 0);
+            frame.setCursor(cursorForResizeMode(m));
+        });
+    }
+
+    private static int resizeMode(Region frame, double x, double y, double margin) {
+        double w = frame.getWidth();
+        double h = frame.getHeight();
+        if (w <= 0 || h <= 0) return 0;
+        boolean left = x >= 0 && x <= margin;
+        boolean right = x >= w - margin && x <= w;
+        boolean top = y >= 0 && y <= margin;
+        boolean bottom = y >= h - margin && y <= h;
+        int m = 0;
+        if (left) m |= 1;
+        if (right) m |= 2;
+        if (top) m |= 4;
+        if (bottom) m |= 8;
+        // Don't offer pure top-edge resize where the header drag lives; corners are fine.
+        if (m == 4) return 0;
+        // Under compositor-owned positioning, left/top resize would change size
+        // without moving the origin (Stage.setX/Y is ignored), so disable it.
+        if (FloatingWindow.usesCompositorMove()) {
+            m &= ~(1 | 4); // drop left/top; keeps right/bottom/right-bottom
+        }
+        return m;
+    }
+
+    private static Cursor cursorForResizeMode(int m) {
+        return switch (m) {
+            case 1, 2 -> Cursor.H_RESIZE;       // left/right
+            case 8 -> Cursor.V_RESIZE;           // bottom
+            case 5 -> Cursor.NW_RESIZE;          // left+top
+            case 6 -> Cursor.NE_RESIZE;          // right+top
+            case 9 -> Cursor.SW_RESIZE;          // left+bottom
+            case 10 -> Cursor.SE_RESIZE;         // right+bottom
+            default -> Cursor.DEFAULT;
+        };
+    }
+
     /**
      * Wraps a long settings form in a lightweight scroll area. The viewport
      * height is capped to the screen so the panel never grows past the
@@ -1333,7 +1480,8 @@ public class ShellController {
         scroll.getStyleClass().add("settings-scroll");
         scroll.setPrefViewportWidth(width);
         scroll.setPrefViewportHeight(height);
-        scroll.setMaxHeight(height);
+        scroll.setMinHeight(180);
+        scroll.setMaxHeight(Double.MAX_VALUE);
         return scroll;
     }
 
