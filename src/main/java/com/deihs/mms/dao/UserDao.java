@@ -23,6 +23,8 @@ public class UserDao {
                    u.department, u.is_active, u.last_login,
                    u.photo_path, u.theme, u.ui_density, u.email_verified,
                    u.failed_attempts, u.locked_until, u.must_change_password,
+                   u.two_factor_enabled, u.two_factor_secret, u.two_factor_recovery,
+                   u.two_factor_confirmed_at,
                    r.role_code
             FROM users u
             JOIN roles r ON r.role_id = u.role_id
@@ -399,9 +401,40 @@ public class UserDao {
         }
     }
 
+    public void enableTwoFactor(int userId, String secret, String recoveryHashes) throws SQLException {
+        String sql = "UPDATE users SET two_factor_enabled = 1, two_factor_secret = ?, two_factor_recovery = ?, two_factor_confirmed_at = NOW() WHERE user_id = ?";
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, secret);
+            ps.setString(2, recoveryHashes);
+            ps.setInt(3, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void disableTwoFactor(int userId) throws SQLException {
+        String sql = "UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL, two_factor_recovery = NULL, two_factor_confirmed_at = NULL WHERE user_id = ?";
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void updateTwoFactorRecovery(int userId, String recoveryHashes) throws SQLException {
+        String sql = "UPDATE users SET two_factor_recovery = ? WHERE user_id = ?";
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, recoveryHashes);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+        }
+    }
+
     private User mapUser(ResultSet rs) throws SQLException {
         Timestamp lastLogin = rs.getTimestamp("last_login");
         Timestamp lockedUntil = getTimestampQuietly(rs, "locked_until");
+        Timestamp twoFactorConfirmedAt = getTimestampQuietly(rs, "two_factor_confirmed_at");
         return new User(
                 rs.getInt("user_id"),
                 rs.getString("employee_no"),
@@ -420,7 +453,11 @@ public class UserDao {
                 rs.getBoolean("email_verified"),
                 getIntQuietly(rs, "failed_attempts"),
                 lockedUntil == null ? null : lockedUntil.toLocalDateTime(),
-                getBooleanQuietly(rs, "must_change_password")
+                getBooleanQuietly(rs, "must_change_password"),
+                getBooleanQuietly(rs, "two_factor_enabled"),
+                getStringQuietly(rs, "two_factor_secret"),
+                getStringQuietly(rs, "two_factor_recovery"),
+                twoFactorConfirmedAt == null ? null : twoFactorConfirmedAt.toLocalDateTime()
         );
     }
 
@@ -433,4 +470,8 @@ public class UserDao {
     private static boolean getBooleanQuietly(ResultSet rs, String col) {
         try { return rs.getBoolean(col); } catch (SQLException ignored) { return false; }
     }
+    private static String getStringQuietly(ResultSet rs, String col) {
+        try { return rs.getString(col); } catch (SQLException ignored) { return null; }
+    }
 }
+

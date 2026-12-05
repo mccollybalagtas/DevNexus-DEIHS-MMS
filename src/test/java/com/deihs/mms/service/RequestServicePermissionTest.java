@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RequestServicePermissionTest {
     private User user(Role role) {
-        return new User(1,"E1","u","F","L","e@e.com","",role,"Dept",true,null,null,"green","comfortable",true,0,null,false);
+        return new User(1,"E1","u","F","L","e@e.com","",role,"Dept",true,null,null,"green","comfortable",true,0,null,false,false,null,null,null);
     }
     @Test void personnelCannotSubmitRequest() {
         RequestService svc = new RequestService();

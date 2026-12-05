@@ -229,6 +229,12 @@ public final class SchemaUpgrade {
             addColumn(c, "users", "locked_until", "DATETIME NULL");
             addColumn(c, "users", "must_change_password", "TINYINT(1) NOT NULL DEFAULT 0");
             ensureUniqueEmailIndex(c);
+
+            // Two-factor authentication (TOTP + recovery codes).
+            addColumn(c, "users", "two_factor_enabled", "TINYINT(1) NOT NULL DEFAULT 0");
+            addColumn(c, "users", "two_factor_secret", "VARCHAR(64) NULL");
+            addColumn(c, "users", "two_factor_recovery", "TEXT NULL");
+            addColumn(c, "users", "two_factor_confirmed_at", "DATETIME NULL");
         }
         done = true;
     }

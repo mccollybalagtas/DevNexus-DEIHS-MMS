@@ -221,6 +221,7 @@ public final class LanWebServerService {
         Map<String, String> form = parseForm(body);
         String username = form.getOrDefault("username", "").trim();
         String password = form.getOrDefault("password", "");
+        String otp = form.getOrDefault("otp", "").trim();
         String next = safeNext(form.getOrDefault("next", ""));
         String nextField = "/".equals(next) ? null : next;
         if (username.isEmpty() || password.isEmpty()) {
@@ -242,11 +243,33 @@ public final class LanWebServerService {
                 sendHtml(ex, 200, page(null, "Invalid username or password.", true, nextField));
                 return;
             }
+            if (u.twoFactorEnabled()) {
+                if (otp.isEmpty()) {
+                    sendHtml(ex, 200, page(null, "Enter your 6-digit 2FA code (or a recovery code).", true, nextField));
+                    return;
+                }
+                boolean ok = com.deihs.mms.util.TwoFactorAuth.verifyTotp(u.twoFactorSecret(), otp);
+                if (!ok) {
+                    String updated = com.deihs.mms.util.TwoFactorAuth.consumeRecoveryCode(u.twoFactorRecovery(), otp);
+                    if (updated != null) {
+                        userDao.updateTwoFactorRecovery(u.id(), updated);
+                        auditWeb(u.id(), "WEB_LOGIN_2FA_RECOVERY", "Used a 2FA recovery code from " + ip);
+                        ok = true;
+                    }
+                }
+                if (!ok) {
+                    int n = attempt.failures.incrementAndGet();
+                    if (n >= MAX_LOGIN_FAILURES) { attempt.lockedUntil = System.currentTimeMillis() + LOGIN_LOCK_MS; attempt.failures.set(0); }
+                    auditWeb(u.id(), "WEB_LOGIN_2FA_FAILED", "Invalid 2FA code for " + u.username() + " from " + ip);
+                    sendHtml(ex, 200, page(null, "Invalid or expired 2FA code.", true, nextField));
+                    return;
+                }
+            }
             attempt.failures.set(0); attempt.lockedUntil = 0;
             String sid = UUID.randomUUID().toString();
             String csrf = UUID.randomUUID().toString().replace("-", "");
             sessions.put(sid, new SessionInfo(u.id(), u.username(), u.fullName(), csrf, System.currentTimeMillis(), System.currentTimeMillis()));
-            auditWeb(u.id(), "WEB_LOGIN", "LAN web sign-in from " + ip);
+            auditWeb(u.id(), "WEB_LOGIN", "LAN web sign-in from " + ip + (u.twoFactorEnabled() ? " (2FA)" : ""));
             ex.getResponseHeaders().add("Set-Cookie", "DEIHS_SID=" + sid + "; Path=/; HttpOnly; SameSite=Lax");
             ex.getResponseHeaders().add("Location", next);
             ex.sendResponseHeaders(302, -1);
@@ -507,6 +530,7 @@ public final class LanWebServerService {
                     + nextInput
                     + "<label>Username</label><input name='username' autocomplete='username' required>"
                     + "<label>Password</label><input name='password' type='password' autocomplete='current-password' required>"
+                    + "<label>2FA code (if enabled)</label><input name='otp' inputmode='numeric' autocomplete='one-time-code' placeholder='123456 or recovery code'>"
                     + "<button type='submit'>Sign In</button>"
                     + "</form>"
                     + "<p class='hint'>This page is hosted on your school LAN by the DEIHS MMS desktop app. For full maintenance workflows, use the desktop app on the school computer.</p>";

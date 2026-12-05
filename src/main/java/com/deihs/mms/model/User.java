@@ -27,7 +27,11 @@ public record User(
         boolean emailVerified,
         int failedAttempts,
         LocalDateTime lockedUntil,
-        boolean mustChangePassword
+        boolean mustChangePassword,
+        boolean twoFactorEnabled,
+        String twoFactorSecret,
+        String twoFactorRecovery,
+        LocalDateTime twoFactorConfirmedAt
 ) {
 
     public String fullName() {

@@ -33,7 +33,8 @@ class RequestDetailNextStatusesTest {
 
     private static User user(int id, Role role) {
         return new User(id, "E"+id, "u"+id, "F", "L", "u"+id+"@d.deped.gov.ph", null,
-                role, "Dept", true, null, null, "green", "comfortable", true, 0, null, false);
+                role, "Dept", true, null, null, "green", "comfortable", true, 0, null, false,
+                false, null, null, null);
     }
 
     @Test

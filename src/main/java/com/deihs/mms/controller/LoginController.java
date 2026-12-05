@@ -292,7 +292,18 @@ public class LoginController {
         task.setOnFailed(e -> {
             setBusy(false, null);
             Throwable ex = task.getException();
-            if (ex instanceof AuthService.PasswordChangeRequiredException pcr) {
+            if (ex instanceof AuthService.TwoFactorRequiredException tfa) {
+                lockout.reset();
+                stopLockoutPulse();
+                String code = promptTwoFactorCode(tfa.user());
+                if (code == null) {
+                    showError("Sign-in cancelled. Enter your password and 2FA code to continue.");
+                    clearPassword();
+                    focusPassword();
+                    return;
+                }
+                completeLoginWithTwoFactor(username, password, code);
+            } else if (ex instanceof AuthService.PasswordChangeRequiredException pcr) {
                 lockout.reset();
                 stopLockoutPulse();
                 clearPassword();
@@ -391,9 +402,22 @@ public class LoginController {
             Optional<User> active = userDao.findActiveByEmail(profile.email());
             if (active.isPresent()) {
                 User user = active.get();
-                userDao.touchLastLogin(user.id());
-                auditDao.log(user.id(), "LOGIN", "USER", String.valueOf(user.id()), "Signed in with Google");
-                User refreshed = userDao.findById(user.id()).orElse(user);
+                if (authService.requiresTwoFactor(user)) {
+                    setBusy(false, null);
+                    String code = promptTwoFactorCode(user);
+                    if (code == null) {
+                        showError("Sign-in cancelled. Google sign-in requires your 2FA code.");
+                        return;
+                    }
+                    try {
+                        authService.verifySecondFactor(user, code);
+                    } catch (AuthException ae) {
+                        showError(ae.getMessage());
+                        return;
+                    }
+                }
+                User refreshed = authService.finalizeLogin(user,
+                        "Signed in with Google" + (user.twoFactorEnabled() ? " (2FA)" : ""));
                 if (refreshed.mustChangePassword()) {
                     User changed = promptForcedPasswordChange(refreshed, null);
                     if (changed == null) {
@@ -625,6 +649,109 @@ public class LoginController {
             }
         }
         return null;
+    }
+
+    private void completeLoginWithTwoFactor(String username, String password, String code) {
+        setBusy(true, "Verifying code…");
+        Task<User> task = new Task<>() {
+            @Override
+            protected User call() throws Exception {
+                return authService.login(username, password, code);
+            }
+        };
+        task.setOnSucceeded(e -> {
+            User user = task.getValue();
+            lockout.reset();
+            stopLockoutPulse();
+            persistRememberedUsername();
+            Session.set(user);
+            openShell();
+        });
+        task.setOnFailed(e -> {
+            setBusy(false, null);
+            Throwable ex = task.getException();
+            if (ex instanceof AuthService.PasswordChangeRequiredException pcr) {
+                lockout.reset();
+                stopLockoutPulse();
+                clearPassword();
+                User changed = promptForcedPasswordChange(pcr.user(), password);
+                if (changed != null) {
+                    persistRememberedUsername();
+                    Session.set(changed);
+                    openShell();
+                } else {
+                    showError("Password change required. Sign in again after updating your password.");
+                    focusPassword();
+                }
+            } else if (ex instanceof AuthException auth) {
+                lockout.registerFailure();
+                if (lockout.isLocked()) {
+                    startLockoutCountdown("Too many failed attempts.");
+                } else {
+                    showError(auth.getMessage());
+                }
+                clearPassword();
+                focusPassword();
+            } else {
+                showError("Sign-in failed: " + (ex == null ? "unknown error" : ex.getMessage()));
+                clearPassword();
+                focusPassword();
+            }
+        });
+        Thread worker = new Thread(task, "deihs-login-2fa");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private String promptTwoFactorCode(User user) {
+        Dialog<String> dialog = new Dialog<>();
+        dialog.initOwner(signInButton.getScene() == null ? null : signInButton.getScene().getWindow());
+        dialog.initModality(Modality.WINDOW_MODAL);
+        dialog.setTitle("Two-Factor Authentication");
+        dialog.setHeaderText("Enter the 6-digit code from your authenticator app");
+
+        Label hint = new Label("Account: " + user.username() + "\n"
+                + "You can also use one recovery code if you can't access your authenticator app.");
+        hint.setWrapText(true);
+        hint.getStyleClass().add("form-hint");
+
+        TextField codeField = new TextField();
+        codeField.setPromptText("123456 or recovery code");
+        codeField.setPrefColumnCount(18);
+
+        Label msg = new Label();
+        msg.setWrapText(true);
+        msg.setVisible(false);
+        msg.setManaged(false);
+        msg.setStyle("-fx-text-fill: #8B1E1E;");
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(10, 0, 0, 0));
+        grid.add(hint, 0, 0, 2, 1);
+        grid.add(new Label("Authentication code"), 0, 1);
+        grid.add(codeField, 1, 1);
+        grid.add(msg, 0, 2, 2, 1);
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        Button ok = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        ok.setText("Verify");
+        ViewLoader.applyAppStyles(dialog.getDialogPane());
+
+        ok.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+            String code = codeField.getText() == null ? "" : codeField.getText().trim();
+            if (code.isEmpty()) {
+                msg.setText("Enter the authentication code.");
+                msg.setVisible(true);
+                msg.setManaged(true);
+                ev.consume();
+            }
+        });
+
+        dialog.setResultConverter(bt -> bt == ButtonType.OK ? codeField.getText().trim() : null);
+        Platform.runLater(codeField::requestFocus);
+        return dialog.showAndWait().orElse(null);
     }
 
     private void openShell() {

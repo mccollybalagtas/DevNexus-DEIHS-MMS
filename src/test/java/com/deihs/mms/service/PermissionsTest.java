@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PermissionsTest {
     private User user(Role role) {
-        return new User(1,"E1","u","F","L","e@e.com","",role,"Dept",true,null,null,"green","comfortable",true,0,null,false);
+        return new User(1,"E1","u","F","L","e@e.com","",role,"Dept",true,null,null,"green","comfortable",true,0,null,false,false,null,null,null);
     }
     @Test void staffCanCreateRequest() {
         assertTrue(Permissions.canCreateRequest(user(Role.STAFF)));

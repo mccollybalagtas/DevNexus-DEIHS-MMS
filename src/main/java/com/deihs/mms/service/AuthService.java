@@ -32,7 +32,21 @@ public class AuthService {
         public User user() { return user; }
     }
 
+    public static class TwoFactorRequiredException extends AuthException {
+        private final User user;
+        public TwoFactorRequiredException(User user) {
+            super("Two-factor authentication code required.");
+            this.user = user;
+        }
+        public User user() { return user; }
+    }
+
     public User login(String username, String password) throws AuthException, SQLException {
+        return login(username, password, null);
+    }
+
+    public User login(String username, String password, String twoFactorCode)
+            throws AuthException, SQLException {
         String name = username == null ? "" : username.trim();
         if (name.isEmpty() || password == null || password.isEmpty()) {
             throw new AuthException("Enter your username and password.");
@@ -77,16 +91,79 @@ public class AuthService {
             throw new AuthException("This account has been deactivated. Contact the administrator.");
         }
 
+        if (user.twoFactorEnabled()) {
+            String code = twoFactorCode == null ? "" : twoFactorCode.trim();
+            if (code.isEmpty()) {
+                throw new TwoFactorRequiredException(user);
+            }
+            if (!verifyTwoFactorCode(user, code)) {
+                userDao.recordLoginFailure(user.id(), MAX_FAILED_ATTEMPTS, LOCK_MINUTES);
+                auditDao.log(user.id(), "LOGIN_2FA_FAILED", "USER",
+                        String.valueOf(user.id()), "Invalid 2FA code");
+                throw new AuthException("Invalid or expired authentication code.");
+            }
+        }
+
         userDao.clearLoginFailures(user.id());
         userDao.touchLastLogin(user.id());
         auditDao.log(user.id(), "LOGIN", "USER",
-                String.valueOf(user.id()), "Signed in");
+                String.valueOf(user.id()), user.twoFactorEnabled() ? "Signed in (2FA)" : "Signed in");
 
         User refreshed = userDao.findById(user.id()).orElse(user);
         if (refreshed.mustChangePassword()) {
             throw new PasswordChangeRequiredException(refreshed);
         }
         return refreshed;
+    }
+
+    private boolean verifyTwoFactorCode(User user, String code) throws SQLException {
+        if (com.deihs.mms.util.TwoFactorAuth.verifyTotp(user.twoFactorSecret(), code)) {
+            return true;
+        }
+        String updated = com.deihs.mms.util.TwoFactorAuth.consumeRecoveryCode(user.twoFactorRecovery(), code);
+        if (updated != null) {
+            userDao.updateTwoFactorRecovery(user.id(), updated);
+            auditDao.log(user.id(), "LOGIN_2FA_RECOVERY", "USER",
+                    String.valueOf(user.id()), "Used a 2FA recovery code");
+            return true;
+        }
+        return false;
+    }
+
+    /** Finalizes a sign-in for an already-authenticated identity (e.g. Google + 2FA). */
+    public User finalizeLogin(User user, String detail) throws AuthException, SQLException {
+        if (user == null) throw new AuthException("Invalid sign-in session.");
+        User current = userDao.findById(user.id()).orElse(user);
+        if (!current.active()) {
+            throw new AuthException("This account has been deactivated. Contact the administrator.");
+        }
+        userDao.clearLoginFailures(current.id());
+        userDao.touchLastLogin(current.id());
+        auditDao.log(current.id(), "LOGIN", "USER",
+                String.valueOf(current.id()), detail == null ? "Signed in" : detail);
+        User refreshed = userDao.findById(current.id()).orElse(current);
+        if (refreshed.mustChangePassword()) {
+            throw new PasswordChangeRequiredException(refreshed);
+        }
+        return refreshed;
+    }
+
+    public boolean requiresTwoFactor(User user) {
+        return user != null && user.twoFactorEnabled();
+    }
+
+    public boolean verifySecondFactor(User user, String code) throws SQLException, AuthException {
+        if (user == null) throw new AuthException("Invalid sign-in session.");
+        User current = userDao.findById(user.id()).orElse(user);
+        String c = code == null ? "" : code.trim();
+        if (c.isEmpty()) throw new AuthException("Enter the 6-digit authentication code.");
+        if (verifyTwoFactorCode(current, c)) {
+            return true;
+        }
+        userDao.recordLoginFailure(current.id(), MAX_FAILED_ATTEMPTS, LOCK_MINUTES);
+        auditDao.log(current.id(), "LOGIN_2FA_FAILED", "USER",
+                String.valueOf(current.id()), "Invalid 2FA code");
+        throw new AuthException("Invalid or expired authentication code.");
     }
 
     private boolean isLocked(User user) {

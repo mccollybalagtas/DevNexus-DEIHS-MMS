@@ -1018,6 +1018,7 @@ public class ShellController {
 
         VBox content = new VBox(12, grid, hint);
         content.setPadding(new Insets(8, 12, 12, 12));
+        content.getChildren().add(buildTwoFactorSection(stage, user));
         if (Permissions.canManageUsers(user)) {
             content.getChildren().add(buildBackupSection(stage));
             content.getChildren().add(buildSlaSection(stage));
@@ -1493,6 +1494,217 @@ public class ShellController {
         } catch (Exception ignored) {
             return 500;
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Two-factor authentication (TOTP + recovery codes)
+    // ------------------------------------------------------------------
+
+    private Node buildTwoFactorSection(Window owner, User user) {
+        Label title = new Label("Two-factor authentication (2FA)");
+        title.getStyleClass().add("card-title");
+
+        boolean enabled = user.twoFactorEnabled();
+        Label status = new Label(enabled
+                ? "Enabled. A 6-digit authenticator code is required at sign-in."
+                : "Off. Turn on 2FA to protect this account with an authenticator app code.");
+        status.getStyleClass().add("form-hint");
+        status.setWrapText(true);
+
+        Button enableBtn = new Button(enabled ? "Regenerate recovery codes" : "Enable 2FA");
+        enableBtn.getStyleClass().add(enabled ? "btn-ghost" : "btn-primary");
+        Button disableBtn = new Button("Disable 2FA");
+        disableBtn.getStyleClass().add("btn-danger-ghost");
+        disableBtn.setVisible(enabled);
+        disableBtn.setManaged(enabled);
+
+        Label feedback = new Label();
+        feedback.getStyleClass().add("form-hint");
+        feedback.setWrapText(true);
+        feedback.setVisible(false);
+        feedback.setManaged(false);
+
+        enableBtn.setOnAction(e -> {
+            if (user.twoFactorEnabled()) {
+                regenerateRecoveryCodes(owner, user, feedback, status);
+            } else {
+                showEnableTwoFactorDialog(owner, user, feedback, status, enableBtn, disableBtn);
+            }
+        });
+        disableBtn.setOnAction(e -> disableTwoFactor(owner, user, feedback, status, enableBtn, disableBtn));
+
+        HBox actions = new HBox(10, enableBtn, disableBtn);
+        actions.setAlignment(Pos.CENTER_LEFT);
+
+        VBox box = new VBox(8, title, status, actions, feedback);
+        box.getStyleClass().add("card");
+        return box;
+    }
+
+    private void showEnableTwoFactorDialog(Window owner, User user, Label feedback, Label status,
+                                           Button enableBtn, Button disableBtn) {
+        String secret = com.deihs.mms.util.TwoFactorAuth.generateSecret();
+        String uri = com.deihs.mms.util.TwoFactorAuth.otpAuthUri("DEIHS MMS", user.username(), secret);
+        List<String> recoveryCodes = com.deihs.mms.util.TwoFactorAuth.generateRecoveryCodes();
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.initOwner(owner);
+        dialog.initModality(Modality.WINDOW_MODAL);
+        dialog.setTitle("Enable Two-Factor Authentication");
+        dialog.setHeaderText("Scan or enter this secret in your authenticator app");
+
+        Label intro = new Label("1) Add this account in Google Authenticator / Microsoft Authenticator / Aegis.\n"
+                + "2) Enter the 6-digit code to confirm.\n"
+                + "3) Save the recovery codes in a safe place (shown once).");
+        intro.setWrapText(true);
+
+        javafx.scene.control.TextField secretField = new javafx.scene.control.TextField(secret);
+        secretField.setEditable(false);
+        javafx.scene.control.TextField uriField = new javafx.scene.control.TextField(uri);
+        uriField.setEditable(false);
+        javafx.scene.control.TextField codeField = new javafx.scene.control.TextField();
+        codeField.setPromptText("123456");
+
+        StringBuilder codesText = new StringBuilder();
+        for (String c : recoveryCodes) {
+            if (codesText.length() > 0) codesText.append('\n');
+            codesText.append(com.deihs.mms.util.TwoFactorAuth.prettyRecoveryCode(c));
+        }
+        javafx.scene.control.TextArea codesArea = new javafx.scene.control.TextArea(codesText.toString());
+        codesArea.setEditable(false);
+        codesArea.setPrefRowCount(6);
+        codesArea.setWrapText(true);
+
+        Label msg = new Label();
+        msg.setWrapText(true);
+        msg.setStyle("-fx-text-fill: #8B1E1E;");
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(8);
+        grid.setPadding(new Insets(10, 0, 0, 0));
+        int r = 0;
+        grid.add(intro, 0, r++, 2, 1);
+        grid.add(new Label("Secret key"), 0, r); grid.add(secretField, 1, r++);
+        grid.add(new Label("otpauth URI"), 0, r); grid.add(uriField, 1, r++);
+        grid.add(new Label("Authenticator code"), 0, r); grid.add(codeField, 1, r++);
+        grid.add(new Label("Recovery codes (save now)"), 0, r); grid.add(codesArea, 1, r++);
+        grid.add(msg, 0, r, 2, 1);
+        ColumnConstraints a = new ColumnConstraints(); a.setMinWidth(150);
+        ColumnConstraints b = new ColumnConstraints(); b.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(a, b);
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().setPrefWidth(640);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        Button ok = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        ok.setText("Enable 2FA");
+        ViewLoader.applyAppStyles(dialog.getDialogPane());
+
+        ok.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+            String code = codeField.getText() == null ? "" : codeField.getText().trim();
+            if (!com.deihs.mms.util.TwoFactorAuth.verifyTotp(secret, code)) {
+                msg.setText("Invalid code. Check the secret in your authenticator app and try again.");
+                ev.consume();
+                return;
+            }
+            try {
+                String hashes = com.deihs.mms.util.TwoFactorAuth.hashRecoveryCodes(recoveryCodes);
+                new com.deihs.mms.dao.UserDao().enableTwoFactor(user.id(), secret, hashes);
+                new com.deihs.mms.dao.AuditDao().log(user.id(), "2FA_ENABLED", "USER",
+                        String.valueOf(user.id()), "Enabled TOTP two-factor authentication");
+                // Update in-memory session copy.
+                User refreshed = new com.deihs.mms.dao.UserDao().findById(user.id()).orElse(user);
+                com.deihs.mms.service.Session.set(refreshed);
+            } catch (SQLException ex) {
+                msg.setText("Could not enable 2FA: " + ex.getMessage());
+                ev.consume();
+            }
+        });
+
+        dialog.showAndWait().ifPresent(bt -> {
+            if (bt == ButtonType.OK) {
+                status.setText("Enabled. A 6-digit authenticator code is required at sign-in.");
+                enableBtn.setText("Regenerate recovery codes");
+                enableBtn.getStyleClass().remove("btn-primary");
+                if (!enableBtn.getStyleClass().contains("btn-ghost")) enableBtn.getStyleClass().add("btn-ghost");
+                disableBtn.setVisible(true);
+                disableBtn.setManaged(true);
+                feedback.setText("2FA enabled. Recovery codes were shown once — keep them safe.");
+                feedback.setVisible(true);
+                feedback.setManaged(true);
+            }
+        });
+    }
+
+    private void regenerateRecoveryCodes(Window owner, User user, Label feedback, Label status) {
+        User current = com.deihs.mms.service.Session.get();
+        if (current == null) return;
+        List<String> codes = com.deihs.mms.util.TwoFactorAuth.generateRecoveryCodes();
+        try {
+            String hashes = com.deihs.mms.util.TwoFactorAuth.hashRecoveryCodes(codes);
+            new com.deihs.mms.dao.UserDao().updateTwoFactorRecovery(current.id(), hashes);
+            new com.deihs.mms.dao.AuditDao().log(current.id(), "2FA_RECOVERY_REGENERATED", "USER",
+                    String.valueOf(current.id()), "Regenerated 2FA recovery codes");
+            showRecoveryCodesDialog(owner, codes);
+            feedback.setText("Recovery codes regenerated. Old recovery codes no longer work.");
+            feedback.setVisible(true);
+            feedback.setManaged(true);
+        } catch (SQLException ex) {
+            com.deihs.mms.util.AlertUtil.error(owner, "2FA", "Could not regenerate recovery codes: " + ex.getMessage());
+        }
+    }
+
+    private void disableTwoFactor(Window owner, User user, Label feedback, Label status,
+                                  Button enableBtn, Button disableBtn) {
+        User current = com.deihs.mms.service.Session.get();
+        if (current == null) return;
+        if (!com.deihs.mms.util.AlertUtil.confirm(owner, "Disable 2FA",
+                "Disable two-factor authentication for this account?\n\nYou will only need your password to sign in. You can enable 2FA again later.")) {
+            return;
+        }
+        try {
+            new com.deihs.mms.dao.UserDao().disableTwoFactor(current.id());
+            new com.deihs.mms.dao.AuditDao().log(current.id(), "2FA_DISABLED", "USER",
+                    String.valueOf(current.id()), "Disabled two-factor authentication");
+            User refreshed = new com.deihs.mms.dao.UserDao().findById(current.id()).orElse(current);
+            com.deihs.mms.service.Session.set(refreshed);
+            status.setText("Off. Turn on 2FA to protect this account with an authenticator app code.");
+            enableBtn.setText("Enable 2FA");
+            enableBtn.getStyleClass().remove("btn-ghost");
+            if (!enableBtn.getStyleClass().contains("btn-primary")) enableBtn.getStyleClass().add("btn-primary");
+            disableBtn.setVisible(false);
+            disableBtn.setManaged(false);
+            feedback.setText("2FA disabled.");
+            feedback.setVisible(true);
+            feedback.setManaged(true);
+        } catch (SQLException ex) {
+            com.deihs.mms.util.AlertUtil.error(owner, "2FA", "Could not disable 2FA: " + ex.getMessage());
+        }
+    }
+
+    private void showRecoveryCodesDialog(Window owner, List<String> codes) {
+        StringBuilder text = new StringBuilder();
+        for (String c : codes) {
+            if (text.length() > 0) text.append('\n');
+            text.append(com.deihs.mms.util.TwoFactorAuth.prettyRecoveryCode(c));
+        }
+        javafx.scene.control.TextArea area = new javafx.scene.control.TextArea(text.toString());
+        area.setEditable(false);
+        area.setPrefRowCount(8);
+        area.setWrapText(true);
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.initOwner(owner);
+        dialog.initModality(Modality.WINDOW_MODAL);
+        dialog.setTitle("Recovery Codes");
+        dialog.setHeaderText("Save these recovery codes now");
+        Label hint = new Label("Each code can be used once if you lose access to your authenticator app.");
+        hint.setWrapText(true);
+        VBox content = new VBox(10, hint, area);
+        content.setPadding(new Insets(10, 0, 0, 0));
+        dialog.getDialogPane().setContent(content);
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        ViewLoader.applyAppStyles(dialog.getDialogPane());
+        dialog.showAndWait();
     }
 
     // ------------------------------------------------------------------
