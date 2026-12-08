@@ -54,6 +54,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Lists preventive maintenance schedules.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class SchedulesController {
 
     @FXML private Button addButton;

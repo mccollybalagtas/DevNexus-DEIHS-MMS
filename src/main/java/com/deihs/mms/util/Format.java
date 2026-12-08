@@ -7,6 +7,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
+/**
+ * Utility/helper class for format functionality.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public final class Format {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("MMM d, yyyy");

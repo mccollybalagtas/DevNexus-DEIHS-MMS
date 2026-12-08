@@ -26,7 +26,7 @@ public final class AssetTagDialog {
         qr.setFitWidth(220);
         qr.setFitHeight(220);
         try {
-            qr.setImage(QrCode.toFxImage(payload, 8, 2));
+            qr.setImage(QrCode.toFxImage(payload, 8, 4));
         } catch (Exception ex) {
             qr.setImage(null);
         }

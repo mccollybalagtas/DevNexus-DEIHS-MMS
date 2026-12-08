@@ -11,6 +11,10 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 
+/**
+ * Form controller for creating/updating user accounts.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class UserFormController {
 
     @FXML private Label errorLabel;

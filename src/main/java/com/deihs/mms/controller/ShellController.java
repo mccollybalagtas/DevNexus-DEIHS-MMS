@@ -1541,6 +1541,31 @@ public class ShellController {
         return box;
     }
 
+    private static String currentTotp(String secret) throws Exception {
+        String normalized = secret == null ? "" : secret.replace(" ", "").replace("-", "").toUpperCase();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        int buffer = 0, bitsLeft = 0;
+        for (char c : normalized.toCharArray()) {
+            int val;
+            if (c >= 'A' && c <= 'Z') val = c - 'A';
+            else if (c >= '2' && c <= '7') val = c - '2' + 26;
+            else continue;
+            buffer = (buffer << 5) | val;
+            bitsLeft += 5;
+            if (bitsLeft >= 8) { bitsLeft -= 8; out.write((buffer >> bitsLeft) & 0xff); }
+        }
+        byte[] key = out.toByteArray();
+        long counter = System.currentTimeMillis() / 1000L / 30L;
+        byte[] msg = java.nio.ByteBuffer.allocate(8).putLong(counter).array();
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA1");
+        mac.init(new javax.crypto.spec.SecretKeySpec(key, "HmacSHA1"));
+        byte[] hash = mac.doFinal(msg);
+        int off = hash[hash.length - 1] & 0x0f;
+        int binary = ((hash[off] & 0x7f) << 24) | ((hash[off + 1] & 0xff) << 16) | ((hash[off + 2] & 0xff) << 8) | (hash[off + 3] & 0xff);
+        int otp = binary % 1_000_000;
+        return String.format("%06d", otp);
+    }
+
     private void showEnableTwoFactorDialog(Window owner, User user, Label feedback, Label status,
                                            Button enableBtn, Button disableBtn) {
         String secret = com.deihs.mms.util.TwoFactorAuth.generateSecret();
@@ -1565,6 +1590,26 @@ public class ShellController {
         javafx.scene.control.TextField codeField = new javafx.scene.control.TextField();
         codeField.setPromptText("123456");
 
+        Label liveCode = new Label();
+        liveCode.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f6a3f;");
+        Label liveHint = new Label("Live code for this secret (refreshes every 30s). Use this if testing on this PC.");
+        liveHint.getStyleClass().add("form-hint");
+        liveHint.setWrapText(true);
+        javafx.animation.Timeline totpTimer = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(javafx.util.Duration.ZERO, e -> {
+                    try {
+                        long now = System.currentTimeMillis() / 1000L;
+                        long step = 30L;
+                        long remaining = step - (now % step);
+                        // compute code via reflection-free helper by verifying? no helper exposed; compute locally
+                        liveCode.setText(currentTotp(secret) + "  (" + remaining + "s)");
+                    } catch (Exception ex) { liveCode.setText("(unavailable)"); }
+                }),
+                new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1))
+        );
+        totpTimer.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        totpTimer.play();
+
         StringBuilder codesText = new StringBuilder();
         for (String c : recoveryCodes) {
             if (codesText.length() > 0) codesText.append('\n');
@@ -1587,6 +1632,8 @@ public class ShellController {
         grid.add(intro, 0, r++, 2, 1);
         grid.add(new Label("Secret key"), 0, r); grid.add(secretField, 1, r++);
         grid.add(new Label("otpauth URI"), 0, r); grid.add(uriField, 1, r++);
+        VBox liveBox = new VBox(2, liveCode, liveHint);
+        grid.add(new Label("Live code (PC)"), 0, r); grid.add(liveBox, 1, r++);
         grid.add(new Label("Authenticator code"), 0, r); grid.add(codeField, 1, r++);
         grid.add(new Label("Recovery codes (save now)"), 0, r); grid.add(codesArea, 1, r++);
         grid.add(msg, 0, r, 2, 1);
@@ -1599,6 +1646,7 @@ public class ShellController {
         Button ok = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
         ok.setText("Enable 2FA");
         ViewLoader.applyAppStyles(dialog.getDialogPane());
+        dialog.setOnHidden(e -> totpTimer.stop());
 
         ok.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
             String code = codeField.getText() == null ? "" : codeField.getText().trim();
@@ -1721,7 +1769,7 @@ public class ShellController {
         hint.setMaxWidth(340);
 
         com.deihs.mms.service.LanWebServerService svc = com.deihs.mms.service.LanWebServerService.get();
-        Label urlLabel = new Label(svc.isRunning() ? svc.getLanUrl() : "Portal stopped. Default port: " + com.deihs.mms.service.LanWebServerService.getConfiguredPort());
+        Label urlLabel = new Label(svc.isRunning() ? lanUrlText(svc.getLanUrl()) : "Portal stopped. Default port: " + com.deihs.mms.service.LanWebServerService.getConfiguredPort());
         urlLabel.getStyleClass().add("form-hint");
         urlLabel.setWrapText(true);
         urlLabel.setMaxWidth(340);
@@ -1733,7 +1781,7 @@ public class ShellController {
         qrView.setVisible(svc.isRunning());
         qrView.setManaged(svc.isRunning());
         if (svc.isRunning()) {
-            try { qrView.setImage(com.deihs.mms.util.QrCode.toFxImage(svc.getLanUrl(), 8, 2)); } catch (Exception ignored) {}
+            try { qrView.setImage(com.deihs.mms.util.QrCode.toFxImage(svc.getLanUrl(), 8, 4)); } catch (Exception ignored) {}
         }
 
         Button startStop = new Button(svc.isRunning() ? "Stop portal" : "Start portal");
@@ -1745,12 +1793,12 @@ public class ShellController {
         Runnable refresh = () -> {
             boolean running = svc.isRunning();
             startStop.setText(running ? "Stop portal" : "Start portal");
-            urlLabel.setText(running ? svc.getLanUrl() : "Portal stopped. Default port: " + com.deihs.mms.service.LanWebServerService.getConfiguredPort());
+            urlLabel.setText(running ? lanUrlText(svc.getLanUrl()) : "Portal stopped. Default port: " + com.deihs.mms.service.LanWebServerService.getConfiguredPort());
             qrView.setVisible(running);
             qrView.setManaged(running);
             copy.setDisable(!running);
             if (running) {
-                try { qrView.setImage(com.deihs.mms.util.QrCode.toFxImage(svc.getLanUrl(), 8, 2)); } catch (Exception ignored) {}
+                try { qrView.setImage(com.deihs.mms.util.QrCode.toFxImage(svc.getLanUrl(), 8, 4)); } catch (Exception ignored) {}
             }
         };
 
@@ -1780,6 +1828,14 @@ public class ShellController {
         VBox box = new VBox(6, title, hint, buttons, urlLabel, qrView);
         box.getStyleClass().add("settings-section");
         return box;
+    }
+
+    private String lanUrlText(String url) {
+        if (url == null) return "";
+        if (url.contains("127.0.0.1") || url.contains("localhost")) {
+            return url + "\n\nThis PC has no LAN IP detected (using localhost). Phones cannot open this QR. Connect to the school LAN/Wi-Fi, then stop/start the portal.";
+        }
+        return url + "\n\nScan this from a phone on the same school network.";
     }
 
     private Node buildDigestSection(Window owner) {

@@ -29,6 +29,10 @@ import javafx.util.Duration;
 import java.sql.SQLException;
 import java.util.List;
 
+/**
+ * Displays audit trail records for accountability and security review.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class AuditLogController {
 
     @FXML private TextField searchField;

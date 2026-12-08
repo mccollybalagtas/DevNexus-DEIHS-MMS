@@ -15,6 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Database access for users (lookup, auth fields, 2FA fields, profile/account updates).
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class UserDao {
 
     private static final String BASE_SELECT = """

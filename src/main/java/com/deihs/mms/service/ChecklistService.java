@@ -8,6 +8,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Service class for checklist business logic; validates input and coordinates DAOs.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class ChecklistService {
     private final ChecklistDao dao = new ChecklistDao();
     private final AuditDao auditDao = new AuditDao();

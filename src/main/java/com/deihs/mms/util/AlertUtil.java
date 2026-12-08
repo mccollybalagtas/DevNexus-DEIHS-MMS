@@ -9,6 +9,10 @@ import javafx.stage.Window;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Utility/helper class for alert util functionality.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public final class AlertUtil {
 
     private AlertUtil() {

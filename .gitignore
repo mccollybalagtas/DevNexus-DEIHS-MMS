@@ -25,6 +25,7 @@ desktop.ini
 
 # ---- Logs and crash dumps ----
 *.log
+logs/
 hs_err_pid*
 replay_pid*
 

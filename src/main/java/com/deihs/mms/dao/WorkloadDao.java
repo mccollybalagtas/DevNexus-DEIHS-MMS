@@ -9,6 +9,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * DAO (Data Access Object) for workload data; runs SQL queries via Database.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class WorkloadDao {
 
     public List<WorkloadSummary> workloadSummary(Integer assignedTo) throws SQLException {

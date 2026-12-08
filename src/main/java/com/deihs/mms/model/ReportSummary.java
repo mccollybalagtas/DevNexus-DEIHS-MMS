@@ -4,6 +4,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * Data record/model representing report summary used across UI/services/DAOs.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public record ReportSummary(
         LocalDate from,
         LocalDate to,

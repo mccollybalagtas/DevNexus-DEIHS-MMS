@@ -22,6 +22,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Form controller for creating/updating maintenance schedules.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class ScheduleFormController {
 
     private static final LookupOption NONE_FACILITY = new LookupOption(0, "— No facility —");

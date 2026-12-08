@@ -12,6 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * DAO (Data Access Object) for sla policy data; runs SQL queries via Database.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class SlaPolicyDao {
 
     public List<SlaPolicy> findAll() throws SQLException {

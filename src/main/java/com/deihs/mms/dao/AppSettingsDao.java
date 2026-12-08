@@ -5,6 +5,10 @@ import com.deihs.mms.db.Database;
 import java.sql.*;
 import java.util.Optional;
 
+/**
+ * DAO (Data Access Object) for app settings data; runs SQL queries via Database.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class AppSettingsDao {
 
     public Optional<String> get(String key) throws SQLException {

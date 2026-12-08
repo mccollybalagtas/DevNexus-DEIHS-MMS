@@ -11,6 +11,10 @@ import java.sql.SQLException;
 import java.util.Locale;
 import java.util.Set;
 
+/**
+ * Service class for equipment business logic; validates input and coordinates DAOs.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class EquipmentService {
 
     private static final Set<String> CONDITIONS =

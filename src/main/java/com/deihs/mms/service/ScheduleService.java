@@ -18,6 +18,10 @@ import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Set;
 
+/**
+ * Service class for schedule business logic; validates input and coordinates DAOs.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class ScheduleService {
 
     private static final Set<String> FREQUENCIES =

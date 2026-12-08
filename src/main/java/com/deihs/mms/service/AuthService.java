@@ -18,7 +18,7 @@ import java.util.Optional;
 public class AuthService {
 
     public static final int MAX_FAILED_ATTEMPTS = 5;
-    public static final int LOCK_MINUTES = 15;
+    public static final int LOCK_MINUTES = 5;
 
     private final UserDao userDao = new UserDao();
     private final AuditDao auditDao = new AuditDao();
@@ -70,7 +70,7 @@ public class AuthService {
             auditDao.log(user.id(), "LOGIN_LOCKED", "USER",
                     String.valueOf(user.id()), "Sign-in blocked: account temporarily locked");
             throw new AuthException("This account is temporarily locked due to too many failed sign-in attempts. "
-                    + "Try again in 15 minutes or contact the administrator.");
+                    + "Try again in 5 minutes or contact the administrator.");
         }
 
         if (!BCrypt.checkpw(password, creds.passwordHash())) {
@@ -80,7 +80,7 @@ public class AuthService {
             // Re-read lock state after increment for accurate message.
             Optional<UserCredentials> after = userDao.findByUsername(name);
             if (after.isPresent() && isLocked(after.get().user())) {
-                throw new AuthException("Too many failed sign-in attempts. This account is locked for 15 minutes.");
+                throw new AuthException("Too many failed sign-in attempts. This account is locked for 5 minutes.");
             }
             throw new AuthException("Invalid username or password.");
         }

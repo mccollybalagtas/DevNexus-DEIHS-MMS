@@ -20,6 +20,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.function.IntConsumer;
 
+/**
+ * Shows maintenance workload distribution/assignments.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class WorkloadController {
 
     @FXML private ComboBox<TechOption> technicianBox;

@@ -7,6 +7,10 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.*;
 
+/**
+ * DAO (Data Access Object) for checklist data; runs SQL queries via Database.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class ChecklistDao {
 
     public List<ChecklistTemplate> listTemplates(boolean includeInactive) throws SQLException {

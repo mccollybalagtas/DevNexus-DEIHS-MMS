@@ -45,6 +45,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Generates/exports maintenance reports and summaries.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class ReportsController {
 
     @FXML private DatePicker fromPicker;

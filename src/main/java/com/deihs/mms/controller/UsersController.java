@@ -46,6 +46,10 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Admin user management list (accounts, roles, status).
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class UsersController {
 
     @FXML private Button addButton;

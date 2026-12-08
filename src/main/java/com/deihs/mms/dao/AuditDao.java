@@ -12,6 +12,10 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Database access for audit log insert/query.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class AuditDao {
 
     public void log(Integer userId, String action, String entityType, String entityId, String details) {

@@ -7,6 +7,10 @@ import javafx.scene.Parent;
 import java.io.IOException;
 import java.util.Objects;
 
+/**
+ * Utility/helper class for view loader functionality.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public final class ViewLoader {
 
     /** Package that holds every view; bare file names resolve here. */

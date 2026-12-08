@@ -18,6 +18,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Form controller for creating/updating equipment records.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class EquipmentFormController {
 
     private static final LookupOption NO_FACILITY = new LookupOption(0, "— None —");

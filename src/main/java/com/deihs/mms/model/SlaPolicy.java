@@ -1,5 +1,9 @@
 package com.deihs.mms.model;
 
+/**
+ * Data record/model representing sla policy used across UI/services/DAOs.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public record SlaPolicy(
         int id,
         String priority,

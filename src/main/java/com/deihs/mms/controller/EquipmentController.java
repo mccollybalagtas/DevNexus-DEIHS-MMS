@@ -50,6 +50,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Lists/manages equipment records and QR/asset actions.
+ * Role in system: part of DEIHS MMS (JavaFX + MySQL + LAN portal).
+ */
 public class EquipmentController {
 
     @FXML private Button addButton;
