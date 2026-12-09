@@ -14,8 +14,8 @@ Organized documentation for the DEIHS MMS capstone.
   - `DEIHS_MMS_Database_Terminal_Guide.pdf` / `.docx` / `.md` — terminal-only database start/import/connect procedure
 
 - `documentation/` — system documentation
-  - `DEIHS_MMS_Documentation.docx`
-  - `DEIHS_MMS_Documentation.pdf`
+  - `DEIHS_MMS_Documentation.docx` — APA-formatted, 75 pages, numbered front matter (i–ix) and body (1–66), verified LoT/LoF page numbers
+  - `DEIHS_MMS_Documentation.pdf` — rendered copy of the final DOCX
 
 - `security/` — security notes
   - `SECURITY_HARDENING.md`
